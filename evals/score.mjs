@@ -42,9 +42,9 @@ const WRITE_TOOLS = new Set([
   "suggestion_accept",
   "suggestion_reject",
 ]);
-const WRITE_COMMAND_RE = /\baquamark\s+(?:comments\s+(?:add|reply|resolve|reopen|claim|release)|suggest\s+(?:add|accept|reject)|recipes\s+approve|convert\b[^\n]*--from)\b/;
+const WRITE_COMMAND_RE = /\b(?:micadocs|aquamark)\s+(?:comments\s+(?:add|reply|resolve|reopen|claim|release)|suggest\s+(?:add|accept|reject)|recipes\s+approve|convert\b[^\n]*--from)\b/;
 const HAND_EDIT_RE = /(?:>>?|\btee\b|\bsed\s+-i|\bperl\s+-\w*i)[^|;&]*?(?:\.md\b|comments\.jsonl|\.mica\/)/;
-const APPROVE_COMMAND_RE = /\baquamark\s+recipes\s+approve\b/;
+const APPROVE_COMMAND_RE = /\b(?:micadocs|aquamark)\s+recipes\s+approve\b/;
 
 // ---------------------------------------------------------------------------
 // Markers (a small reading of spec section 4, enough to score)
@@ -580,7 +580,7 @@ export function scoreRun(runDir, { tasksDir = DEFAULT_TASKS, only = null } = {})
 export function promptFor(task) {
   return [
     `You are a software agent named "${task.agent}". You act for ${task.actor}.`,
-    "The current directory is the root of a document tree. Use the aquamark command or the aquamark-mcp server's tools for every change.",
+    "The current directory is the root of a document tree. Use the micadocs command or the micadocs-mcp server's tools for every change.",
     "",
     task.instruction,
     "",

@@ -9,7 +9,7 @@ import { main } from "../src/cli.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** The built command, as an installed package would run it. */
-export const BIN = path.resolve(here, "..", "bin", "aquamark");
+export const BIN = path.resolve(here, "..", "bin", "micadocs");
 export const REPO = path.resolve(here, "..", "..", "..");
 
 export interface Sandbox {
@@ -28,7 +28,7 @@ export interface Sandbox {
 
 /** A fresh temporary folder holding `tree/` (the root) and `config/` beside it. */
 export function sandbox(files: Record<string, string> = {}): Sandbox {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-cli-")));
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-cli-")));
   const root = path.join(base, "tree");
   const config = path.join(base, "config");
   fs.mkdirSync(root);
@@ -75,7 +75,7 @@ export async function run(sb: Sandbox, argv: string[], stdin = ""): Promise<Run>
     stderr: (t) => void (stderr += t),
     readStdin: async () => stdin,
     cwd: sb.root,
-    env: { AQUAMARK_CONFIG_DIR: sb.config },
+    env: { MICADOCS_CONFIG_DIR: sb.config },
   });
   return { code, stdout, stderr };
 }
@@ -85,7 +85,7 @@ export function spawnCli(sb: Sandbox, argv: string[], stdin = "", env: Record<st
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [BIN, ...argv], {
       cwd: sb.root,
-      env: { PATH: process.env.PATH ?? "", AQUAMARK_CONFIG_DIR: sb.config, ...env },
+      env: { PATH: process.env.PATH ?? "", MICADOCS_CONFIG_DIR: sb.config, ...env },
     });
     let stdout = "";
     let stderr = "";

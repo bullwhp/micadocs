@@ -12,7 +12,7 @@
  * - Every file has a size bound, checked before it is read (spec 7.5 for
  *   thread files).
  */
-import { threads } from "@aquamark/core";
+import { threads } from "@micadocs/core";
 import { StorageError } from "../storage/types.js";
 
 /** Bytes. */

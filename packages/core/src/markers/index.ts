@@ -26,7 +26,7 @@
  * segment's inner text.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   type MarkerFamily,
   type MarkerKind,
   type MarkerScan,
@@ -75,11 +75,11 @@ function defaultRandom(n: number): Uint8Array {
  */
 export function mintToken(length: number = DEFAULT_TOKEN_LENGTH, random: (n: number) => Uint8Array = defaultRandom): string {
   if (!Number.isInteger(length) || length < 10 || length > 32) {
-    throw new AquaMarkError("bad_token_length", "a minted token must have 10 to 32 characters");
+    throw new MicaDocsError("bad_token_length", "a minted token must have 10 to 32 characters");
   }
   const bytes = random(length);
   if (bytes.length < length) {
-    throw new AquaMarkError("bad_random", "the random source returned too few bytes");
+    throw new MicaDocsError("bad_random", "the random source returned too few bytes");
   }
   let out = "";
   // The alphabet has 64 characters, so the low six bits of a byte are uniform.
@@ -88,14 +88,14 @@ export function mintToken(length: number = DEFAULT_TOKEN_LENGTH, random: (n: num
 }
 
 function checkToken(token: string): void {
-  if (!isToken(token)) throw new AquaMarkError("invalid_token", "not a well-formed token");
+  if (!isToken(token)) throw new MicaDocsError("invalid_token", "not a well-formed token");
 }
 
 /** The open marker for `kind` and `token`, for example `<!--mica:s+:abc123XYZ0-->`. */
 export function openMarker(kind: MarkerKind, token: string): string {
   checkToken(token);
   if (kind !== "c" && kind !== "s+" && kind !== "s-") {
-    throw new AquaMarkError("invalid_kind", "not a marker kind");
+    throw new MicaDocsError("invalid_kind", "not a marker kind");
   }
   return `<!--mica:${kind}:${token}-->`;
 }
@@ -104,7 +104,7 @@ export function openMarker(kind: MarkerKind, token: string): string {
 export function closeMarker(family: MarkerFamily, token: string): string {
   checkToken(token);
   if (family !== "c" && family !== "s") {
-    throw new AquaMarkError("invalid_family", "not a marker family");
+    throw new MicaDocsError("invalid_family", "not a marker family");
   }
   return `<!--/mica:${family}:${token}-->`;
 }

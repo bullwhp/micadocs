@@ -1,11 +1,35 @@
-# @aquamark/cli
+# @micadocs/cli
 
-The `aquamark` command: check documents, comment, suggest, accept and reject,
+The `micadocs` command: check documents, comment, suggest, accept and reject,
 manage recipes, and convert to and from CriticMarkup, using only files.
-It implements the Reviewer level of [AquaMark 0.1](../../spec/spec.md) on top
-of [@aquamark/core](../core).
+It does what the Reviewer level of [Mica Markdown 0.1](../../spec/spec.md)
+asks, on top of [@micadocs/core](../core). The level claimed is Writer,
+because the conformance suite has no Reviewer cases: see
+[IMPLEMENTATIONS.md](../../IMPLEMENTATIONS.md).
 
-Status: 0.1, unstable. Node 22 or newer.
+Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
+
+## Running it
+
+Until the first release, build the command from a checkout of this
+repository, from the repository's root:
+
+```sh
+pnpm install
+pnpm build
+node packages/cli/bin/micadocs --version
+```
+
+To call it by name from any folder, as the rest of this document does,
+define a function while your shell is in the repository's root:
+
+```sh
+MICADOCS_REPO="$PWD"
+micadocs() { node "$MICADOCS_REPO/packages/cli/bin/micadocs" "$@"; }
+```
+
+The root [README](../../README.md#install) says how to pack the command and
+install it into another project.
 
 ## Commands
 
@@ -14,29 +38,29 @@ root (default: the current directory); nothing resolves outside it. Every
 command takes `--actor <name>`, `--via <agent>` and `--json`.
 
 ```text
-aquamark --version                          package version and format version, e.g. "aquamark 0.1.0 (format 0.1)"
-aquamark --help
-aquamark check <path>... [--json]
-aquamark repair <doc> --actor <name> [--json]
-aquamark comments list <doc> [--all] [--json]
-aquamark comments add <doc> --quote <text> [--occurrence <n>] --body <text> --actor <name> [--via <agent>]
-aquamark comments reply <doc> --thread <token> --body <text> --actor <name> [--via <agent>]
-aquamark comments resolve <doc> --thread <token> --actor <name> [--via <agent>]
-aquamark comments reopen <doc> --thread <token> --actor <name> [--via <agent>]
-aquamark comments claim <doc> --comment <id> [--ttl <seconds>] --actor <name> --via <agent>
-aquamark comments release <doc> --claim <id> --actor <name> --via <agent>
-aquamark suggest add <doc> --quote <text> --with <text> [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
-aquamark suggest add <doc> --quote <text> --delete [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
-aquamark suggest add <doc> (--after|--before) <text> --insert <text> [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
-aquamark suggest accept <doc> --thread <token> --actor <name> [--via <agent>]
-aquamark suggest reject <doc> --thread <token> --actor <name> [--via <agent>]
-aquamark recipes list <path>... [--json]
-aquamark recipes approve <doc> --actor <name>
-aquamark recipes status <doc> [--json]
-aquamark recipes due <path>... [--at <time>] [--json]
-aquamark recipes run <path>... --actor <name> [--via <agent>] [--timeout <seconds>] [--dry-run] -- <program> [arguments]
-aquamark convert <doc> --to criticmarkup [--output <file> --actor <name>]
-aquamark convert <doc> --from criticmarkup [--output <file>] --actor <name> [--via <agent>]
+micadocs --version                          package version and format version, e.g. "micadocs 0.2.0 (format 0.1)"
+micadocs --help
+micadocs check <path>... [--json]
+micadocs repair <doc> --actor <name> [--json]
+micadocs comments list <doc> [--all] [--json]
+micadocs comments add <doc> --quote <text> [--occurrence <n>] --body <text> --actor <name> [--via <agent>]
+micadocs comments reply <doc> --thread <token> --body <text> --actor <name> [--via <agent>]
+micadocs comments resolve <doc> --thread <token> --actor <name> [--via <agent>]
+micadocs comments reopen <doc> --thread <token> --actor <name> [--via <agent>]
+micadocs comments claim <doc> --comment <id> [--ttl <seconds>] --actor <name> --via <agent>
+micadocs comments release <doc> --claim <id> --actor <name> --via <agent>
+micadocs suggest add <doc> --quote <text> --with <text> [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
+micadocs suggest add <doc> --quote <text> --delete [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
+micadocs suggest add <doc> (--after|--before) <text> --insert <text> [--occurrence <n>] [--body <text>] --actor <name> [--via <agent>]
+micadocs suggest accept <doc> --thread <token> --actor <name> [--via <agent>]
+micadocs suggest reject <doc> --thread <token> --actor <name> [--via <agent>]
+micadocs recipes list <path>... [--json]
+micadocs recipes approve <doc> --actor <name>
+micadocs recipes status <doc> [--json]
+micadocs recipes due <path>... [--at <time>] [--json]
+micadocs recipes run <path>... --actor <name> [--via <agent>] [--timeout <seconds>] [--dry-run] -- <program> [arguments]
+micadocs convert <doc> --to criticmarkup [--output <file> --actor <name>]
+micadocs convert <doc> --from criticmarkup [--output <file>] --actor <name> [--via <agent>]
 ```
 
 ### Writing
@@ -73,7 +97,7 @@ aquamark convert <doc> --from criticmarkup [--output <file>] --actor <name> [--v
   (only indentation, block-quote markers and a list marker before it) and
   text follows it on that line, the command writes a guard, `&#8288;`, just
   before it (spec 4.6 and 5): without it, a renderer that does not know
-  AquaMark would show that line's Markdown unformatted and split its
+  Mica Markdown would show that line's Markdown unformatted and split its
   paragraph. Accept, reject and convert remove a marker's guard with it. The
   command never adds or removes the guard of a marker it is not writing or
   removing; `repair` does that, when asked.
@@ -147,7 +171,7 @@ writes print the token and what happened, for example `q7Lw2RtY9pXa resolved`.
 | 2 | Usage error: unknown command or option, missing actor, missing or contradictory options |
 
 Errors are one line on standard error, ending with a stable code in brackets,
-for example `aquamark: the quote does not appear in the document [quote_not_found]`.
+for example `micadocs: the quote does not appear in the document [quote_not_found]`.
 With `--json`, the error is also printed on standard output as
 `{"error": {"code": "...", "message": "..."}}`. Errors never contain document
 text, comment bodies or names.
@@ -264,7 +288,7 @@ visited folder is checked.
 
 ### `repair`
 
-`aquamark repair <doc> --actor <name>` adds a guard before every marker of the
+`micadocs repair <doc> --actor <name>` adds a guard before every marker of the
 document that needs one and has none, whoever wrote it, and changes nothing
 else: no other byte of the document, and no thread line. It needs `--actor`,
 like every write, and refuses with `stale_document` if the document changed
@@ -303,10 +327,10 @@ that has a recipe block. `status` is:
 block's exact text, line endings normalized) outside the tree, in
 `approvals.jsonl` in the user's config directory:
 
-1. `$AQUAMARK_CONFIG_DIR`, when set;
-2. else `$XDG_CONFIG_HOME/aquamark`;
-3. else, on Windows, `%APPDATA%\aquamark`;
-4. else `~/.config/aquamark`.
+1. `$MICADOCS_CONFIG_DIR`, when set;
+2. else `$XDG_CONFIG_HOME/micadocs`;
+3. else, on Windows, `%APPDATA%\micadocs`;
+4. else `~/.config/micadocs`.
 
 Each line is `{"root": "<absolute tree root>", "document": "<path in the
 tree>", "hash": "...", "actor": {"name": "..."}, "ts": "..."}`, appended and
@@ -379,13 +403,13 @@ due, one at a time:
 
    | Variable | Value |
    |---|---|
-   | `AQUAMARK_ROOT` | The tree root's absolute path |
-   | `AQUAMARK_DOCUMENT` | The document, relative to the root |
-   | `AQUAMARK_SCOPE` | `doc` or `folder` |
-   | `AQUAMARK_CHANGES` | `edit` or `suggest` |
-   | `AQUAMARK_MAX_CREATED` | `0` or `3` |
-   | `AQUAMARK_DUE` | The scheduled time the run is for |
-   | `AQUAMARK_ACTOR`, `AQUAMARK_VIA` | `--actor` and `--via`, for the program to put on the lines it writes |
+   | `MICADOCS_ROOT` | The tree root's absolute path |
+   | `MICADOCS_DOCUMENT` | The document, relative to the root |
+   | `MICADOCS_SCOPE` | `doc` or `folder` |
+   | `MICADOCS_CHANGES` | `edit` or `suggest` |
+   | `MICADOCS_MAX_CREATED` | `0` or `3` |
+   | `MICADOCS_DUE` | The scheduled time the run is for |
+   | `MICADOCS_ACTOR`, `MICADOCS_VIA` | `--actor` and `--via`, for the program to put on the lines it writes |
 
    On standard input it gets a fixed preamble that states the limits of spec
    9.3, then the recipe's instructions.
@@ -474,10 +498,12 @@ Beside `approvals.jsonl`, in the same config directory and never in the tree:
 ### From the operating system's scheduler
 
 The runner does not wait for anything: call it as often as the finest
-schedule you use. A crontab line that checks every 15 minutes:
+schedule you use. A scheduler does not see a shell function, so give it the
+built command's path. A crontab line that checks every 15 minutes, with the
+checkout at `$HOME/micadocs`:
 
 ```text
-*/15 * * * * cd $HOME/notes && aquamark recipes run . --actor "Ines Okafor" --via update-agent -- $HOME/bin/update-agent
+*/15 * * * * cd $HOME/notes && node $HOME/micadocs/packages/cli/bin/micadocs recipes run . --actor "Ines Okafor" --via update-agent -- $HOME/bin/update-agent
 ```
 
 Any other scheduler works the same way: run that command in the tree root on
@@ -548,14 +574,14 @@ suggestion's shape come back the same, with new tokens.
 - **Adjacent deletion and insertion** (`{--a--}{++b++}`) stay two threads; only
   `{~~a~>b~~}` becomes a replacement.
 
-## The library: `@aquamark/cli/ops`
+## The library: `@micadocs/cli/ops`
 
 Every command is a thin layer over an async function in
-[`src/ops`](src/ops/index.ts), exported as `@aquamark/cli/ops` with types, so
+[`src/ops`](src/ops/index.ts), exported as `@micadocs/cli/ops` with types, so
 other tools (the MCP server) run the same code:
 
 ```ts
-import { openWorkspace, addComment, listComments } from "@aquamark/cli/ops";
+import { openWorkspace, addComment, listComments } from "@micadocs/cli/ops";
 
 const ws = await openWorkspace("/path/to/tree");
 const { thread } = await addComment(ws, {
@@ -568,7 +594,7 @@ const { threads } = await listComments(ws, { doc: "notes/Launch.md", all: true }
 ```
 
 Operations take a `Workspace` (an absolute root and a `FileStore`) and plain
-options, return the objects printed by `--json`, and throw `AquaMarkError`
+options, return the objects printed by `--json`, and throw `MicaDocsError`
 with a stable `code`. A `UsageError` (a subclass) is a mistake in the call;
 the command exits 2 for those and 1 for every other code. The functions are
 `check`, `listComments`, `addComment`, `replyComment`, `resolveThread`,
@@ -588,8 +614,8 @@ values, so an installed copy never needs `NAME` at run time.
 
 ```sh
 pnpm build                        # generates the name module, then compiles
-pnpm test                         # from the repository root; spawns bin/aquamark
-node packages/cli/bin/aquamark --version
+pnpm test                         # from the repository root; spawns bin/micadocs
+node packages/cli/bin/micadocs --version
 ```
 
 The tests run every command end to end in temporary folders, including two

@@ -21,17 +21,17 @@ export const SPEC_VERSION = "0.1";
  * error classes only; they never contain document text, comment bodies or
  * names (spec 12.6).
  */
-export class AquaMarkError extends Error {
+export class MicaDocsError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {
     super(message);
-    this.name = "AquaMarkError";
+    this.name = "MicaDocsError";
     this.code = code;
   }
 }
 
 /** Thrown by a function whose implementation has not landed yet. */
-export class NotImplementedError extends AquaMarkError {
+export class NotImplementedError extends MicaDocsError {
   constructor(what: string) {
     super("not_implemented", `${what} is not implemented yet`);
     this.name = "NotImplementedError";

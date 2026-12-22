@@ -3,7 +3,7 @@
  * Check the repository, and optionally commit messages and pull request text,
  * against a private list of terms, as whole words, ignoring case.
  *
- * The list comes from the AQUAMARK_DENYLIST environment variable: one term per
+ * The list comes from the MICADOCS_DENYLIST environment variable: one term per
  * line, lines starting with # ignored. When it is unset or empty the check is
  * skipped. A match is reported by location only; the term is never printed.
  *
@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { isText, repoFiles, wholeWord } from "./lib.mjs";
 
-const raw = process.env.AQUAMARK_DENYLIST ?? "";
+const raw = process.env.MICADOCS_DENYLIST ?? "";
 const terms = raw
   .split(/\r?\n/)
   .map((l) => l.trim())

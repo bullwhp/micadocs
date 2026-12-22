@@ -18,9 +18,9 @@ const PROGRAMS: Record<string, string> = {
 import fs from "node:fs";
 let input = "";
 for await (const c of process.stdin) input += c;
-const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("AQUAMARK_") && k !== "AQUAMARK_CONFIG_DIR"));
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("MICADOCS_") && k !== "MICADOCS_CONFIG_DIR"));
 fs.writeFileSync(process.argv[2], JSON.stringify({ input, env, cwd: process.cwd() }));
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace(": none.", ": two items."));
 `,
   idle: ``,
@@ -50,7 +50,7 @@ fs.renameSync("ops/Plan.md", "ops/Plan-old.md");
 `,
   recipe: `
 import fs from "node:fs";
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace("by: hourly", "by: 09:00"));
 `,
   rewriteComments: `
@@ -65,30 +65,30 @@ fs.appendFileSync(dir, fs.readFileSync(dir, "utf8").replace("Hc81KxwQ0pZr", "Jd9
 `,
   directEdit: `
 import fs from "node:fs";
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace("none", "two"));
 `,
   suggest: `
 import fs from "node:fs";
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 const t = "Ab12Cd34Ef";
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace("none", "<!--mica:s-:" + t + "-->none<!--/mica:s:" + t + "--><!--mica:s+:" + t + "-->two<!--/mica:s:" + t + "-->"));
 `,
   hang: `
 import fs from "node:fs";
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace("none", "half"));
 setInterval(() => {}, 1000);
 `,
   crash: `
 import fs from "node:fs";
-const doc = process.env.AQUAMARK_DOCUMENT;
+const doc = process.env.MICADOCS_DOCUMENT;
 fs.writeFileSync(doc, fs.readFileSync(doc, "utf8").replace("none", "half"));
 process.exit(3);
 `,
   approve: `
 import fs from "node:fs";
-fs.appendFileSync(process.env.AQUAMARK_CONFIG_DIR + "/approvals.jsonl", "{}\\n");
+fs.appendFileSync(process.env.MICADOCS_CONFIG_DIR + "/approvals.jsonl", "{}\\n");
 `,
   noisy: `
 console.log("${SECRET}");
@@ -103,7 +103,7 @@ const LINE =
 let sb: Sandbox;
 let progs: string;
 beforeEach(() => {
-  progs = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-programs-")));
+  progs = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-programs-")));
   for (const [name, text] of Object.entries(PROGRAMS)) fs.writeFileSync(path.join(progs, `${name}.mjs`), text);
 });
 afterEach(() => {
@@ -170,14 +170,14 @@ describe("recipes run", () => {
     const given = JSON.parse(fs.readFileSync(seen, "utf8")) as { input: string; env: Record<string, string>; cwd: string };
     expect(fs.realpathSync(given.cwd)).toBe(sb.root);
     expect(given.env).toMatchObject({
-      AQUAMARK_ROOT: sb.root,
-      AQUAMARK_DOCUMENT: "ops/Standup.md",
-      AQUAMARK_SCOPE: "doc",
-      AQUAMARK_CHANGES: "edit",
-      AQUAMARK_MAX_CREATED: "0",
-      AQUAMARK_ACTOR: "Marta Silva",
-      AQUAMARK_VIA: "status-helper",
-      AQUAMARK_DUE: entry.for,
+      MICADOCS_ROOT: sb.root,
+      MICADOCS_DOCUMENT: "ops/Standup.md",
+      MICADOCS_SCOPE: "doc",
+      MICADOCS_CHANGES: "edit",
+      MICADOCS_MAX_CREATED: "0",
+      MICADOCS_ACTOR: "Marta Silva",
+      MICADOCS_VIA: "status-helper",
+      MICADOCS_DUE: entry.for,
     });
     expect(given.input.startsWith(ops.preamble({ scope: "doc", changes: "edit" }))).toBe(true);
     expect(given.input.endsWith(`${INSTRUCTIONS}\n`)).toBe(true);

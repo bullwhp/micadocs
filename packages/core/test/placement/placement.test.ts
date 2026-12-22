@@ -14,7 +14,7 @@ import {
   suggestionRange,
   unguardedMarkers,
 } from "../../src/placement/index.js";
-import { AquaMarkError, type PlacementRefusal, type Range } from "../../src/types.js";
+import { MicaDocsError, type PlacementRefusal, type Range } from "../../src/types.js";
 
 const T = "Pl4ceTok3n";
 const U = "0therT0ken";
@@ -40,7 +40,7 @@ function refusal(fn: () => unknown): PlacementRefusal | string {
     fn();
   } catch (err) {
     if (err instanceof PlacementError) return err.reason;
-    if (err instanceof AquaMarkError) return `error:${err.code}`;
+    if (err instanceof MicaDocsError) return `error:${err.code}`;
     throw err;
   }
   return "none";

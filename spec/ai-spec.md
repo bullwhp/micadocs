@@ -1,9 +1,9 @@
-# AquaMark 0.1 for software agents
+# Mica Markdown 0.1 for software agents
 
-What a software agent needs to read and write AquaMark correctly, summarized
+What a software agent needs to read and write Mica Markdown correctly, summarized
 from [spec.md](spec.md). Where the two differ, the full spec wins. Prefer the
-`aquamark` command or the `aquamark-mcp` server to hand edits: they apply these
-rules for you ([skill](../skills/aquamark/SKILL.md)).
+`micadocs` command or the `micadocs-mcp` server to hand edits: they apply these
+rules for you ([skill](../skills/micadocs/SKILL.md)).
 
 ## Ground rules
 
@@ -41,7 +41,7 @@ A comment is one `c` pair around its text; a point comment is a `c` pair with
 nothing between. Accept and reject do nothing to a comment. A marker without a
 partner is an orphan: leave it in place. A close marker whose token is never
 opened in the document is plain text, not a marker. A renderer that knows
-nothing of AquaMark hides markers, so a pending replacement shows old and new
+nothing of Mica Markdown hides markers, so a pending replacement shows old and new
 text together; say so before anyone publishes.
 
 **Never edit inside or across markers by hand**, and never place one:
@@ -61,7 +61,7 @@ If you cannot place a marker under these rules, refuse and say why.
 **Guards.** When a marker begins a line's content (only spaces, `>` quote
 markers and a list marker stand before it on its line) and text follows it on
 that line, write the guard `&#8288;` immediately before it; otherwise a
-renderer that does not know AquaMark shows that line unformatted and splits
+renderer that does not know Mica Markdown shows that line unformatted and splits
 its paragraph. A marker alone on its line, or inside a line, gets no guard;
 neither does one after a heading's `#` run or a task box, whose text is inline.
 Leave the marker where the selection starts, after the line's opening syntax;
@@ -71,7 +71,7 @@ Read `&#8288;`, or the raw character U+2060, just before a marker as part of
 that marker: it goes when the marker goes, and it is never part of the
 anchored, old or new text. Add or remove a guard only for a marker you are
 writing or removing. A missing guard is a warning, not an error:
-`aquamark repair` adds every missing guard when a person asks for it.
+`micadocs repair` adds every missing guard when a person asks for it.
 
 ## The sidecar
 
@@ -82,6 +82,9 @@ Threads live beside the document:
 <folder>/.mica/<key>/manifest.json          {"aquamark": "0.1", "key": "<key>", "document": "Notes.md"}
 <folder>/.mica/<key>/comments/comments.jsonl
 ```
+
+The manifest key `aquamark` is the format's earlier name, kept so that files
+already written stay valid: write it exactly so.
 
 The sidecar is the one whose manifest names the document; failing that, the
 one whose threads match the document's marker tokens. If more than one
@@ -124,7 +127,7 @@ your own name alone, and never in a name the person did not give you.
 - **Re-read the document** just before changing it, and refuse if it changed
   since you planned.
 - **Claims (experimental): the earliest wins.** Before answering a comment
-  addressed to agents, claim it with `aquamark comments claim` (or the
+  addressed to agents, claim it with `micadocs comments claim` (or the
   `comment_claim` tool), which appends your claim, reads the file back and
   tells you whether you are the **holder**. Answer only if you are; otherwise
   leave the comment alone. A claim is live from its `ts` for `ttl_s` seconds
@@ -132,7 +135,7 @@ your own name alone, and never in a name the person did not give you.
   until its own actor's next comment in the thread. The holder is the earliest
   live claim by `ts`, ties broken by `id`; when it ends, the next earliest
   live claim holds. Your answer ends your claim; release a claim you will not
-  use (`aquamark comments release`, or `comment_release`). On synced storage
+  use (`micadocs comments release`, or `comment_release`). On synced storage
   this is best effort. A claim never blocks a person and grants nothing else.
   Never write claim or release lines by hand.
 

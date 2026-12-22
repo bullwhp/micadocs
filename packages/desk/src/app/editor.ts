@@ -1,17 +1,26 @@
 // SPDX-License-Identifier: MIT
 /**
- * The source editor: the document's own text, with markers and guards
- * hidden by `@aquamark/codemirror`. The document is never re-serialised: the
- * editor keeps the file's line break, and every change the app makes is the
- * smallest replacement between the old text and the new.
+ * The editor: `@micadocs/editor`'s live preview over the document's own
+ * text, with its block previews, its tables edited as tables, and its
+ * review layer, as the app sets it up, in its `review` slot. History, the default keys, search and
+ * the colours of code are added here, as that package leaves them to the
+ * application.
+ *
+ * The document is never re-serialised: the editor keeps the file's line
+ * break, and every change the app makes is the smallest replacement between
+ * the old text and the new.
  *
  * Positions: the editor counts a line break as one character, the file as
  * however many it has. `toOffset` and `toPos` convert.
  */
-import { aquamark, threadStatus, type ThreadStatus } from "@aquamark/codemirror";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, Transaction, type Extension } from "@codemirror/state";
 import { EditorView, keymap, type ViewUpdate } from "@codemirror/view";
+import { blockPreviews, flashRange, micaEditor, refreshLivePreview, resolveDocFragment, tableEditing, type EditorHost } from "@micadocs/editor";
+import { codeColours } from "./code-colours.js";
+import { linkStyles } from "./page.js";
+import { reviewLayer, type ReviewLayerOptions, type ThreadStatus } from "./review-layer.js";
 
 /** The line break a text uses: `\r\n` when it holds one, else `\n`. */
 export function lineBreakOf(text: string): string {
@@ -71,10 +80,17 @@ function isLow(c: number): boolean {
 export interface EditorOptions {
   parent: HTMLElement;
   text: string;
+  /** The accessible name of the editing surface. */
   label: string;
+  /** False for a file the app must not change: the editor takes no edits. */
+  editable: boolean;
+  /** What the editor asks the app for: links, images, the clipboard, opening things. */
+  host: EditorHost;
   onChange(update: ViewUpdate): void;
   onThreadSelected(token: string | null): void;
   status(token: string): ThreadStatus | undefined;
+  /** What the review layer asks and tells besides. Left out, every thread is the person's own and no comment is asked for. */
+  review?: Pick<ReviewLayerOptions, "isOwnThread" | "requestComment" | "canComment" | "onSuggested" | "onRefused">;
   dark: boolean;
 }
 
@@ -85,60 +101,78 @@ export interface Editor {
   /** Replace the text with the smallest change, outside the undo history. */
   setText(next: string): void;
   /** Load a new document: a fresh state and an empty history. */
-  load(text: string): void;
+  load(text: string, shown: { label: string; editable: boolean }): void;
   /** The main selection, in file offsets. */
   selection(): { start: number; end: number };
   /** Select a range given in file offsets and scroll it into view. */
   select(start: number, end: number): void;
-  /** Redraw thread styles after their statuses changed. */
+  /** Scroll to the section a fragment names and flash it. False when the document has none by that name. */
+  showSection(fragment: string): boolean;
+  /** Put the cursor in a thread's text, scroll there and flash it. False when its markers are not in the document. */
+  showThread(token: string): boolean;
+  /** Redraw thread styles after their statuses, or whose they are, changed. */
   refreshStatus(): void;
+  /** Turn suggest mode on or off: while it is on, what the person types becomes a suggestion. */
+  setSuggesting(on: boolean): void;
+  /** Draw the preview again after the host's answers about links or images changed. */
+  refreshPreview(): void;
   setDark(dark: boolean): void;
   destroy(): void;
 }
 
 export function createEditor(options: EditorOptions): Editor {
-  const statusSlot = new Compartment();
+  let dark = options.dark;
   const themeSlot = new Compartment();
   const breakSlot = new Compartment();
-  const themeOf = (dark: boolean): Extension =>
-    EditorView.theme(
-      {
-        "&": { height: "100%", color: "var(--fg)", backgroundColor: "var(--editor-bg)" },
-        "&.cm-focused": { outline: "2px solid var(--focus)", outlineOffset: "-2px" },
-        ".cm-scroller": { fontFamily: "var(--mono)", fontSize: "0.95rem", lineHeight: "1.55" },
-        ".cm-content": { padding: "0.75rem 0", caretColor: "var(--fg)" },
-        ".cm-line": { padding: "0 1rem" },
-        "&.cm-focused .cm-cursor": { borderLeftColor: "var(--fg)" },
-        "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "var(--selection)" },
-      },
-      { dark },
-    );
+  let suggesting = false;
+  const review = reviewLayer({
+    onThreadSelected: options.onThreadSelected,
+    status: options.status,
+    isOwnThread: options.review?.isOwnThread ?? (() => true),
+    requestComment: options.review?.requestComment ?? (() => {}),
+    canComment: options.review?.canComment ?? (() => false),
+    onSuggested: options.review?.onSuggested ?? (() => {}),
+    onRefused: options.review?.onRefused ?? (() => {}),
+  });
+  // The app's one touch. Sizes, fonts and the rest of the layout are the editor package's.
+  const themeOf = (dark: boolean): Extension => EditorView.theme({ "&.cm-focused": { outline: "2px solid var(--focus)", outlineOffset: "-2px" } }, { dark });
 
-  const extensions = (text: string): Extension[] => [
+  const extensions = (text: string, shown: { label: string; editable: boolean }): Extension[] => [
     breakSlot.of(EditorState.lineSeparator.of(lineBreakOf(text))),
     history(),
-    keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-    EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ "aria-label": options.label, "aria-multiline": "true", spellcheck: "true" }),
-    aquamark({ onThreadSelected: options.onThreadSelected }),
-    statusSlot.of(threadStatus.of(options.status)),
-    themeSlot.of(themeOf(options.dark)),
+    search({ top: true }),
+    codeColours,
+    keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+    EditorView.contentAttributes.of({ "aria-label": shown.label, "aria-multiline": "true", spellcheck: "true" }),
+    micaEditor({
+      host: options.host,
+      editable: shown.editable,
+      blocks: blockPreviews({ host: options.host }),
+      tables: tableEditing({ host: options.host }),
+      review: review.extension(suggesting),
+    }),
+    themeSlot.of(themeOf(dark)),
     EditorView.updateListener.of(options.onChange),
   ];
 
-  // The editor lives in a shadow root, where its styles are constructed
-  // style sheets rather than a style element, which the page's content
-  // security policy (`style-src 'self'`) would refuse.
+  // The editor lives in a shadow root, where its generated styles are
+  // constructed style sheets rather than a style element in the page, so the
+  // editor itself asks the content security policy for no inline style. The
+  // content style sheet is linked there too, and the theme's name is
+  // repeated on the mount, since a selector cannot see the page's root from
+  // inside.
   const shadow = options.parent.shadowRoot ?? options.parent.attachShadow({ mode: "open" });
   const mount = document.createElement("div");
   mount.className = "editor-mount";
   mount.style.height = "100%";
+  mount.dataset.theme = dark ? "dark" : "light";
   shadow.append(mount);
   const view = new EditorView({
     root: shadow,
     parent: mount,
-    state: EditorState.create({ doc: options.text, extensions: extensions(options.text) }),
+    state: EditorState.create({ doc: options.text, extensions: extensions(options.text, options) }),
   });
+  linkStyles(shadow, () => view.requestMeasure());
 
   return {
     view,
@@ -149,11 +183,14 @@ export function createEditor(options: EditorOptions): Editor {
       if (!change) return;
       view.dispatch({
         changes: { from: toPos(state, change.from), to: toPos(state, change.to), insert: change.insert },
-        annotations: Transaction.addToHistory.of(false),
+        // The file's text, taken as it is: not an edit of the person's, so not a suggestion and not an undo step.
+        annotations: [Transaction.addToHistory.of(false), review.ownChange],
       });
     },
-    load(text) {
-      view.setState(EditorState.create({ doc: text, extensions: extensions(text) }));
+    load(text, shown) {
+      view.setState(EditorState.create({ doc: text, extensions: extensions(text, shown) }));
+      // The new document starts with no thread selected, whatever the last one ended on.
+      review.loaded();
     },
     selection() {
       const r = view.state.selection.main;
@@ -163,10 +200,27 @@ export function createEditor(options: EditorOptions): Editor {
       const state = view.state;
       view.dispatch({ selection: { anchor: toPos(state, start), head: toPos(state, end) }, scrollIntoView: true });
     },
-    refreshStatus() {
-      view.dispatch({ effects: statusSlot.reconfigure(threadStatus.of(options.status)) });
+    showSection(fragment) {
+      const section = resolveDocFragment(view.state.doc.toString(), fragment);
+      if (!section) return false;
+      view.dispatch({ effects: EditorView.scrollIntoView(section.from, { y: "start" }) });
+      flashRange(view, section.from, section.to);
+      return true;
     },
-    setDark(dark) {
+    showThread: (token) => review.show(view, token),
+    refreshStatus() {
+      review.refresh(view);
+    },
+    setSuggesting(on) {
+      suggesting = on;
+      review.setSuggesting(view, on);
+    },
+    refreshPreview() {
+      refreshLivePreview(view);
+    },
+    setDark(next) {
+      dark = next;
+      mount.dataset.theme = dark ? "dark" : "light";
       view.dispatch({ effects: themeSlot.reconfigure(themeOf(dark)) });
     },
     destroy() {

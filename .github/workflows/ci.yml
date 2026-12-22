@@ -54,7 +54,7 @@ jobs:
 
       - name: Denylist
         env:
-          AQUAMARK_DENYLIST: ${{ secrets.AQUAMARK_DENYLIST }}
+          MICADOCS_DENYLIST: ${{ secrets.MICADOCS_DENYLIST }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
@@ -114,7 +114,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           mkdir -p "$RUNNER_TEMP/packs"
-          pnpm -r --filter @aquamark/core --filter @aquamark/cli exec pnpm pack --pack-destination "$RUNNER_TEMP/packs"
+          pnpm -r --filter @micadocs/core --filter @micadocs/cli exec pnpm pack --pack-destination "$RUNNER_TEMP/packs"
 
       - name: Check what each package would publish
         run: |
@@ -132,7 +132,7 @@ jobs:
       - name: Pack the MCP server and its production dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/mcp-packs"
-          pnpm -r --filter @aquamark/core --filter @aquamark/cli --filter @aquamark/mcp exec pnpm pack --pack-destination "$RUNNER_TEMP/mcp-packs"
+          pnpm -r --filter @micadocs/core --filter @micadocs/cli --filter @micadocs/mcp exec pnpm pack --pack-destination "$RUNNER_TEMP/mcp-packs"
           node scripts/independence/pack-deps.mjs "$RUNNER_TEMP/mcp-packs"
 
       - name: MCP session in a clean container

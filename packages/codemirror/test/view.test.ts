@@ -6,19 +6,19 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   acceptSelectedSuggestion,
-  aquamark,
+  micadocs,
   commentOnSelection,
   removeSelectedThread,
-  type AquaMarkOptions,
+  type MicaDocsOptions,
 } from "../src/index.js";
 import { T, U, c, close, del, ins, open } from "./helpers.js";
 
 const views: EditorView[] = [];
 
-function mount(doc: string, options: AquaMarkOptions = {}, extra: Extension = []): EditorView {
+function mount(doc: string, options: MicaDocsOptions = {}, extra: Extension = []): EditorView {
   const parent = document.createElement("div");
   document.body.appendChild(parent);
-  const view = new EditorView({ parent, state: EditorState.create({ doc, extensions: [aquamark(options), extra] }) });
+  const view = new EditorView({ parent, state: EditorState.create({ doc, extensions: [micadocs(options), extra] }) });
   views.push(view);
   return view;
 }

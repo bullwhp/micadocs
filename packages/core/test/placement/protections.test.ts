@@ -11,7 +11,7 @@ import {
   unguardedMarkers,
 } from "../../src/placement/index.js";
 import { analyse, tagLength } from "../../src/placement/structure.js";
-import { AquaMarkError, type Range } from "../../src/types.js";
+import { MicaDocsError, type Range } from "../../src/types.js";
 
 const T = "Pr0tecTok3n";
 const G = "&#8288;";
@@ -29,7 +29,7 @@ function refusal(f: () => unknown): string | null {
     f();
     return null;
   } catch (err) {
-    return err instanceof AquaMarkError ? err.code : "other";
+    return err instanceof MicaDocsError ? err.code : "other";
   }
 }
 

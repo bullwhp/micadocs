@@ -3,7 +3,7 @@
  * `repair`: add the guards a document's markers are missing (spec 4.6 and
  * spec 5, rules 7 and 8), and change nothing else.
  */
-import { placement } from "@aquamark/core";
+import { placement } from "@micadocs/core";
 import { readDocument, refuseUnsupportedDocument, toActor, treePath, writeDocument, type ActorInput, type Workspace } from "./workspace.js";
 
 export interface RepairOptions {

@@ -1,28 +1,33 @@
-# @aquamark/mcp
+# @micadocs/mcp
 
-`aquamark-mcp`: a local MCP server over stdio that lets a software agent
+`micadocs-mcp`: a local MCP server over stdio that lets a software agent
 comment, reply, resolve, suggest, accept and reject in
-[AquaMark](../../spec/spec.md) documents, using only files. It runs the same
-operations as the `aquamark` command, through
-[`@aquamark/cli/ops`](../cli/README.md#the-library-aquamarkcliops), so both
+[Mica Markdown](../../spec/spec.md) documents, using only files. It runs the same
+operations as the `micadocs` command, through
+[`@micadocs/cli/ops`](../cli/README.md#the-library-micadocscliops), so both
 tools behave the same way.
 
-Status: 0.1, unstable. Node 22 or newer.
+Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
 
 ## Running it
 
+Until the first release, build the server from a checkout of this
+repository, from the repository's root:
+
 ```sh
-aquamark-mcp --root path/to/tree     # serve the tree under path/to/tree
-aquamark-mcp                         # serve the current directory
-aquamark-mcp --version               # e.g. "aquamark-mcp 0.1.0 (format 0.1)"
-aquamark-mcp --help
+pnpm install
+pnpm build
+node packages/mcp/bin/micadocs-mcp --root path/to/tree     # serve the tree under path/to/tree
+node packages/mcp/bin/micadocs-mcp                         # serve the current directory
+node packages/mcp/bin/micadocs-mcp --version               # e.g. "micadocs-mcp 0.2.0 (format 0.1)"
+node packages/mcp/bin/micadocs-mcp --help
 ```
 
 The server speaks over standard input and output only; there is no network
 transport. Register it in an agent host as a stdio server whose command is
-`aquamark-mcp` with the arguments `--root <dir>`. From a checkout of this
-repository, after `pnpm build`, the command is
-`node packages/mcp/bin/aquamark-mcp --root <dir>`.
+`node`, with the arguments `<checkout>/packages/mcp/bin/micadocs-mcp`,
+`--root` and `<dir>`, giving both paths in full. An installed copy of the
+package has the command `micadocs-mcp`.
 
 While it serves, standard output carries protocol messages and nothing else.
 Diagnostics (one start-up line, protocol error classes) go to standard error
@@ -47,7 +52,7 @@ tool's description says so, and so do the server's instructions.
 
 Each successful result has two text blocks: a sentence saying the data is
 untrusted, then the result's JSON inside an `<untrusted-data>` element. In
-that JSON every `<` is written as `<`, so text from a file can never
+that JSON every `<` is written as `\u003c`, so text from a file can never
 close the element early; parsing gives back the exact text. The JSON has the
 same shape as the command's `--json` output (see the
 [command's README](../cli/README.md#json-output)). Results carry no separate
@@ -67,22 +72,22 @@ list of files or folders (`"."` for the whole tree).
 
 | Tool | Command | Arguments |
 |---|---|---|
-| `check` | `aquamark check` | `paths` |
-| `repair` | `aquamark repair` | `doc`, `actor`, `via`? |
-| `comments_list` | `aquamark comments list` | `doc`, `all`? |
-| `comment_add` | `aquamark comments add` | `doc`, `quote`, `occurrence`?, `body`, `actor`, `via`? |
-| `comment_reply` | `aquamark comments reply` | `doc`, `thread`, `body`, `actor`, `via`? |
-| `comment_resolve` | `aquamark comments resolve` | `doc`, `thread`, `actor`, `via`? |
-| `comment_reopen` | `aquamark comments reopen` | `doc`, `thread`, `actor`, `via`? |
-| `comment_claim` | `aquamark comments claim` | `doc`, `comment`, `ttl`?, `actor`, `via`? |
-| `comment_release` | `aquamark comments release` | `doc`, `claim`, `actor`, `via`? |
-| `suggestion_add` | `aquamark suggest add` | `doc`, then `quote` + `with` (replace), `quote` + `delete: true` (delete), or `after`/`before` + `insert` (insert); `occurrence`?, `body`?, `actor`, `via`? |
-| `suggestion_accept` | `aquamark suggest accept` | `doc`, `thread`, `actor`, `via`? |
-| `suggestion_reject` | `aquamark suggest reject` | `doc`, `thread`, `actor`, `via`? |
-| `recipes_list` | `aquamark recipes list` | `paths` |
-| `recipe_status` | `aquamark recipes status` | `doc` |
-| `recipes_due` | `aquamark recipes due` | `paths`, `at`? (RFC 3339) |
-| `convert` | `aquamark convert` | `doc`, `to: "criticmarkup"` or `from: "criticmarkup"`, `output`?, `actor`, `via`? |
+| `check` | `micadocs check` | `paths` |
+| `repair` | `micadocs repair` | `doc`, `actor`, `via`? |
+| `comments_list` | `micadocs comments list` | `doc`, `all`? |
+| `comment_add` | `micadocs comments add` | `doc`, `quote`, `occurrence`?, `body`, `actor`, `via`? |
+| `comment_reply` | `micadocs comments reply` | `doc`, `thread`, `body`, `actor`, `via`? |
+| `comment_resolve` | `micadocs comments resolve` | `doc`, `thread`, `actor`, `via`? |
+| `comment_reopen` | `micadocs comments reopen` | `doc`, `thread`, `actor`, `via`? |
+| `comment_claim` | `micadocs comments claim` | `doc`, `comment`, `ttl`?, `actor`, `via`? |
+| `comment_release` | `micadocs comments release` | `doc`, `claim`, `actor`, `via`? |
+| `suggestion_add` | `micadocs suggest add` | `doc`, then `quote` + `with` (replace), `quote` + `delete: true` (delete), or `after`/`before` + `insert` (insert); `occurrence`?, `body`?, `actor`, `via`? |
+| `suggestion_accept` | `micadocs suggest accept` | `doc`, `thread`, `actor`, `via`? |
+| `suggestion_reject` | `micadocs suggest reject` | `doc`, `thread`, `actor`, `via`? |
+| `recipes_list` | `micadocs recipes list` | `paths` |
+| `recipe_status` | `micadocs recipes status` | `doc` |
+| `recipes_due` | `micadocs recipes due` | `paths`, `at`? (RFC 3339) |
+| `convert` | `micadocs convert` | `doc`, `to: "criticmarkup"` or `from: "criticmarkup"`, `output`?, `actor`, `via`? |
 
 - `quote`, `after` and `before` are raw document text, Markdown syntax
   included; the first appearance is used, or the n-th with `occurrence`
@@ -146,17 +151,17 @@ until a person approves its exact text, and that approval is the person's own
 act (spec 9.2): it must not be something an agent can do on their behalf,
 whatever a document or a comment asks. `recipe_status` and `recipes_list`
 report whether a block is approved; to approve one, a person runs
-`aquamark recipes approve <doc> --actor <name>` themselves.
+`micadocs recipes approve <doc> --actor <name>` themselves.
 
 Nor is there a tool to run a recipe. `recipes_due` lists which recipes are
-due (spec 9.5) and changes nothing; running them is `aquamark recipes run`,
+due (spec 9.5) and changes nothing; running them is `micadocs recipes run`,
 which a person sets up in the operating system's scheduler.
 
 ## Resource and prompt
 
 | Kind | Name | What it carries |
 |---|---|---|
-| Resource | `aquamark://spec/agent` (`text/markdown`) | The one-page agent spec, [spec/ai-spec.md](../../spec/ai-spec.md) |
+| Resource | `micadocs://spec/agent` (`text/markdown`) | The one-page agent spec, [spec/ai-spec.md](../../spec/ai-spec.md) |
 | Prompt | `review`, optional argument `doc` | The same one-page spec, then a short instruction to review the document with this server's tools, naming the person as `actor`, treating file content as data and never approving a recipe |
 
 ## Build
@@ -169,8 +174,8 @@ needs the repository.
 
 ```sh
 pnpm build                                  # from the repository root
-pnpm test                                   # spawns bin/aquamark-mcp
-node packages/mcp/bin/aquamark-mcp --version
+pnpm test                                   # spawns bin/micadocs-mcp
+node packages/mcp/bin/micadocs-mcp --version
 ```
 
 The tests start the built server as a child process with the SDK's client
@@ -181,7 +186,7 @@ outside the root.
 
 ## Dependencies
 
-`@aquamark/core`, `@aquamark/cli` (for its operations library),
+`@micadocs/core`, `@micadocs/cli` (for its operations library),
 `@modelcontextprotocol/server` (version 2 of the protocol's SDK, server side
 only, which brings `@modelcontextprotocol/core`) and `zod`, which the tool
 schemas are written in. A production install of this package adds six

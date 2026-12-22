@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 /**
  * A `FileStore` over the local disk, for Node. Exported separately as
- * `@aquamark/core/node` so the main entry stays free of platform modules.
+ * `@micadocs/core/node` so the main entry stays free of platform modules.
  *
  * It never logs. Errors carry a code and the relative file name only, never
  * file content.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { AquaMarkError, type FileStore } from "../types.js";
+import { MicaDocsError, type FileStore } from "../types.js";
 import { normalizePath } from "./index.js";
 
 function errno(err: unknown): string {
@@ -36,13 +36,13 @@ function inside(root: string, real: string): boolean {
  * created below that checked point.
  */
 export function nodeStore(root: string): FileStore {
-  if (!path.isAbsolute(root)) throw new AquaMarkError("invalid_root", "the store root must be an absolute path");
+  if (!path.isAbsolute(root)) throw new MicaDocsError("invalid_root", "the store root must be an absolute path");
   let realRoot: Promise<string> | null = null;
   const base = (): Promise<string> => (realRoot ??= fs.realpath(root));
 
-  const outside = (rel: string): AquaMarkError => new AquaMarkError("outside", `${rel} is outside the tree`);
-  const io = (op: string, rel: string, err: unknown): AquaMarkError =>
-    err instanceof AquaMarkError ? err : new AquaMarkError("io_error", `${op} failed for ${rel || "the root"} (${errno(err)})`);
+  const outside = (rel: string): MicaDocsError => new MicaDocsError("outside", `${rel} is outside the tree`);
+  const io = (op: string, rel: string, err: unknown): MicaDocsError =>
+    err instanceof MicaDocsError ? err : new MicaDocsError("io_error", `${op} failed for ${rel || "the root"} (${errno(err)})`);
 
   /** The absolute path for `rel`, after checking it and its existing ancestors stay in the root. */
   async function resolve(rel: string): Promise<string> {
@@ -131,18 +131,18 @@ export function nodeStore(root: string): FileStore {
     async rename(fromRel, toRel) {
       const from = await resolve(fromRel);
       const to = await resolve(toRel);
-      if (from === (await base())) throw new AquaMarkError("invalid_path", "cannot move the root");
+      if (from === (await base())) throw new MicaDocsError("invalid_path", "cannot move the root");
       try {
         await fs.lstat(to);
-        throw new AquaMarkError("exists", `${normalizePath(toRel)} already exists`);
+        throw new MicaDocsError("exists", `${normalizePath(toRel)} already exists`);
       } catch (err) {
-        if (err instanceof AquaMarkError) throw err;
+        if (err instanceof MicaDocsError) throw err;
         if (!isMissing(err)) throw io("rename", toRel, err);
       }
       try {
         await fs.lstat(from);
       } catch (err) {
-        if (isMissing(err)) throw new AquaMarkError("not_found", `${normalizePath(fromRel)} does not exist`);
+        if (isMissing(err)) throw new MicaDocsError("not_found", `${normalizePath(fromRel)} does not exist`);
         throw io("rename", fromRel, err);
       }
       try {

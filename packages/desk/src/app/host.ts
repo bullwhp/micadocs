@@ -7,7 +7,7 @@ import type { RecipeHost } from "../shared/recipe-state.js";
 import type { Storage } from "../storage/types.js";
 
 export interface Host {
-  /** `local`: served by the command on this machine. `hosted`: static files, with a folder the browser opened. */
+  /** `local`: served by the command on this machine. `hosted`: the browser build, static files with a folder the browser opened. */
   mode: "local" | "hosted";
   storage: Storage;
   /** A name for the folder, for the page's heading. */
@@ -18,9 +18,9 @@ export interface Host {
   setName(name: string): Promise<void>;
   /**
    * Recipe approval and run records, kept by the command outside the folder.
-   * Only the local server has them; the hosted app shows recipes read-only.
+   * Only the local server has them; the browser build shows recipes read-only.
    */
   recipes?: RecipeHost;
-  /** Leave this folder (hosted mode: back to the first screen). */
+  /** Leave this folder (in the browser build: back to the first screen). */
   leave?: () => void;
 }

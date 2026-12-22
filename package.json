@@ -1,5 +1,5 @@
 {
-  "name": "aquamark-monorepo",
+  "name": "micadocs-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.22.0",
@@ -8,10 +8,11 @@
   },
   "scripts": {
     "build": "pnpm -r run build",
-    "lint": "eslint . && node scripts/check-headers.mjs && node scripts/check-names.mjs && node scripts/generate-zones.mjs --check",
+    "lint": "eslint . && node scripts/check-headers.mjs && node scripts/check-names.mjs && node scripts/check-secrets.mjs && node scripts/generate-zones.mjs --check",
     "typecheck": "pnpm -r run typecheck",
-    "test": "vitest run && pnpm run test:evals",
+    "test": "vitest run && pnpm run test:evals && pnpm run test:checks",
     "test:evals": "node --test evals/score.test.mjs",
+    "test:checks": "node --test scripts/test/checks.test.mjs",
     "conformance": "node conformance/run.mjs --impl \"node packages/core/dist/conformance/adapter.js --batch\" --batch --strict --xfail packages/core/src --report conformance/reports/$(cat NAME)-js",
     "changeset": "changeset"
   },

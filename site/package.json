@@ -1,8 +1,8 @@
 {
-  "name": "@aquamark/site",
+  "name": "@micadocs/site",
   "version": "0.0.0",
   "private": true,
-  "description": "The AquaMark website: a landing page, the specification and the hosted review app, as static files.",
+  "description": "The Mica Docs website: a landing page, the specification and the browser build of the review app, as static files.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -13,8 +13,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
-    "@aquamark/core": "workspace:*",
-    "@aquamark/desk": "workspace:*",
+    "@micadocs/core": "workspace:*",
+    "@micadocs/desk": "workspace:*",
     "marked": "18.2.1"
   }
 }

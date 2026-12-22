@@ -1,6 +1,8 @@
-# AquaMark 0.1
+# Mica Markdown 0.1
 
-AquaMark is an open format for review and automation in plain Markdown. It lets several people and several AI agents comment on a document, suggest changes to it, resolve those threads, and declare scheduled updates, using only files: no server and no database.
+Mica Markdown is an open format for review and automation in plain Markdown. It lets several people and several AI agents comment on a document, suggest changes to it, resolve those threads, and declare scheduled updates, using only files: no server and no database.
+
+Because everything is in files, the same folder can be opened by a tool that works on one computer and by a host that adds accounts, sharing and live editing. The format is what they agree on.
 
 **Status: 0.1, unstable.** Syntax may change in any 0.x minor version.
 
@@ -8,8 +10,8 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 ## 1. Design goals
 
-1. **A document stays valid Markdown.** Every AquaMark construct is an HTML comment, a fenced code block or an ordinary link.
-2. **Invisible where unsupported.** A renderer that knows nothing of AquaMark shows the document's text and nothing else.
+1. **A document stays valid Markdown.** Every Mica Markdown construct is an HTML comment, a fenced code block or an ordinary link.
+2. **Invisible where unsupported.** A renderer that knows nothing of Mica Markdown shows the document's text and nothing else.
 3. **Byte-clean.** A tool changes only the bytes its operation requires. It never reformats, re-wraps or re-serializes what it did not write.
 4. **Files hold claims, not proof.** Anyone who can write a file can write any name into it. A host MAY verify claims by its own means; this format does not.
 5. **Several writers at once.** Every rule assumes another person or agent may be writing the same files.
@@ -18,7 +20,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 
 - **Document:** one UTF-8 Markdown file.
 - **Tree:** a root folder and everything under it. Nothing resolves outside the tree.
-- **Sidecar:** the folder that holds a document's AquaMark files (section 6).
+- **Sidecar:** the folder that holds what this format keeps for one document outside the document itself: its manifest and its threads (section 6).
 - **Tool:** any program that reads or writes these files.
 - **Host:** a tool that also offers accounts, permissions or storage of its own.
 - **Actor:** the person a line is attributed to, and the agent that wrote it for them, if any.
@@ -30,7 +32,7 @@ A document is CommonMark with the GitHub Flavored Markdown extensions: tables, t
 
 The format applies to Markdown documents only. A file whose name ends in `.mdx`, in any letter case, is not one: its syntax, MDX, does not accept HTML comments, so a marker would break it. A Writer MUST NOT write a marker or a guard into such a file, and refuses with `unsupported_document`. A tool MAY still read such a file, and a tool that checks documents SHOULD report every marker it finds in one as an error.
 
-The syntax namespace is `mica`, after the first implementation. It appears in markers, in the sidecar folder's name, in the recipe fence and in one link scheme. It is part of the format and is spelled exactly as shown.
+The syntax namespace is `mica`. It appears in markers, in the sidecar folder's name, in the recipe fence and in one link scheme. It is part of the format and is spelled exactly as shown.
 
 ## 4. Markers
 
@@ -168,6 +170,8 @@ A document's sidecar is a folder beside it:
 {"aquamark": "0.1", "key": "k3J9qzPl2Xa1", "document": "Notes.md"}
 ```
 
+The key `aquamark`, whose value is this format's version, keeps the format's earlier name for compatibility with files already written.
+
 `document` is the file name of the document in the folder that contains `.mica`. It is never a path.
 
 ### 6.3 Finding a document's sidecar
@@ -180,6 +184,33 @@ A document's sidecar is a folder beside it:
 A tool that renames a document updates the manifest. A tool that moves a document to another folder moves its sidecar with it.
 
 A host MAY require more before trusting a sidecar, such as a mark only the host can set. A sidecar a host does not trust is simply not shown by that host.
+
+### 6.4 Folder layout: a summary
+
+*Informative.* This subsection is a summary for people who want the whole picture in one place. Every rule in it is stated in the section it cites; it adds none.
+
+A tree is ordinary folders of Markdown documents. The format adds one folder, `.mica`, to each folder that holds a document with a thread:
+
+```text
+notes/
+  Launch.md                   a document (section 2)
+  Budget.md
+  .mica/                      beside the documents it serves (6.1)
+    k3J9qzPl2Xa1/             one sidecar for one document; the folder's name is its key (6.1)
+      manifest.json           names the document by its file name (6.2)
+      comments/
+        comments.jsonl        the document's threads: one JSON object per line, append-only (7.1, section 8)
+      assets/                 listed in 6.1; this version does not say what it holds
+```
+
+- **Where a sidecar lives.** In `.mica/<key>/`, in the same folder as its document and never in another one (6.1, 6.3). The manifest holds the document's file name, never a path (6.2). A document with no thread needs no sidecar; a Writer creates one on first need (6.3).
+- **What is in the document, not the sidecar.** Markers (section 4) and the recipe block (9.1) are text in the document. A thread is found by searching the document for its token; no position is stored (7.2).
+- **What is in the sidecar.** The manifest and the thread file. A sync tool may leave conflict copies of the thread file beside it; they merge as 8.3 says.
+- **What is outside the tree.** Recipe approvals, run records and locks (9.2).
+- **What a tool leaves alone.** A tool does not delete or rewrite a sidecar file it does not understand (6.1). It only appends to a thread file, and never changes or reorders a line already there (section 8, rule 1). It keeps keys and line kinds it does not know (7.4). In a document it changes only the bytes its operation requires (goal 3) and leaves every HTML comment that is not a marker as it is (4.1). Nothing resolves above the root (section 2, 12.3).
+- **Renaming and moving.** A tool that renames a document updates the manifest; a tool that moves a document to another folder moves its sidecar with it (6.3).
+
+A host can also keep an `INDEX.md` in a folder, to describe the folder. It is not part of this format's rules; Appendix A describes it.
 
 ## 7. Threads
 
@@ -383,14 +414,166 @@ A tool that reports a link gives its **target**, what names the document, and it
 
 A reader MAY draw the following. A reader that does not draw a fence shows its source as code.
 
-- GitHub Flavored Markdown, plus footnotes and `<details><summary>`.
-- A table cell, header rows included, whose content starts with `[ ]`, `[x]` or `[X]` followed by the end of the cell, a space or a tab, is a checkbox.
-- A callout is a block quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, in any case, with nothing after it but spaces.
-- Math is LaTeX: `$x^2$` inline; `$$`, or a `math` fence, for display. `\(…\)` and `\[…\]` are not math. `\$` is a literal dollar.
-  - Display math runs from `$$` to `$$`, and content may share a line with either, as in `$$x = 1$$`. It interrupts a paragraph only when its opening `$$` is a whole line, or when the whole block is one line.
-  - Inline math opens with a `$` not followed by white space and closes with a `$` not preceded by white space and not followed by a digit, so `$5 and $10` is not math. `$$` is never inline. The search for a closer stops at a code span, raw HTML, an autolink or a link destination, and passes over markers.
-- Fences with these info strings are drawn: `mermaid` (diagram), `vega-lite` (chart, with inline data only: see 12.5), `wirelith` (wireframe).
-- A line holding only `\pagebreak` breaks the page in print and exports.
+This section says what text counts as each construct, so that every tool that draws one, or checks one, finds it in the same place. Drawing is optional throughout: each construct is also plain Markdown, and a reader that draws none of them still shows a valid document.
+
+Part of this section is normative and part is informative:
+
+- **Normative:** 11.2, 11.3, the table cell rule of 11.5, 11.6, the chart rule of 11.7, and 11.9. Each names the conformance cases that hold it.
+- **Informative:** 11.1, 11.4, the list item paragraph of 11.5, the list of fences in 11.7, 11.8 and 11.10, and, in every subsection, each paragraph that begins *Informative*.
+
+Informative text sets no rule, and no conformance level depends on it. It says what a reader usually does with a construct, or what the reference implementation does. The conformance suite has no cases for it, except in 11.10, whose cases record what the reference implementation does. Where a subsection names cases, they hold its normative paragraphs.
+
+### 11.1 The base
+
+*Informative.* A reader draws the base syntax of section 3, GitHub Flavored Markdown, plus footnotes (11.3) and `<details><summary>` (11.4). The suite has no cases for how a reader draws the base.
+
+### 11.2 Callouts
+
+A callout is a block quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, in any case, with nothing after it but spaces.
+
+```markdown
+> [!WARNING]
+> Orders placed after noon ship on Monday.
+```
+
+- There are five types and no others. A quote whose first line names another type, puts a title or any other text after the closing bracket, has a space inside the brackets, or wraps the marker in formatting is an ordinary block quote.
+- The space after the quote's `>` is optional. The marker line may be the quote's only line.
+- Each block quote is judged by its own first line, so a nested quote, or a quote inside a list item, can be a callout while the quote around it is not.
+- A block quote inside a code block is code, not a callout.
+
+Cases: `markdown-extensions`.
+
+*Informative.* A reader draws a callout as a box labelled with its type (Note, Tip, Important, Warning or Caution) and does not show the marker line. A renderer that does not know callouts shows a block quote that begins with the marker's text.
+
+### 11.3 Footnotes
+
+A footnote reference is `[^label]` in a document's text. A label is one or more characters, none of them `]` or white space. A footnote definition is `[^label]:` at the start of a line of a paragraph, followed by the note's text.
+
+```markdown
+The hall holds 240 people[^hall].
+
+[^hall]: Standing. Seated, it holds 180.
+```
+
+- Labels are compared exactly, letter case included: `[^Hall]` does not refer to `[^hall]:`.
+- Footnotes are numbered in the order of their first reference. A second reference to the same label keeps the first one's number.
+- A reference whose label has no definition is **undefined**. A definition that no reference names is **unused**. Neither is numbered.
+- `[^label]` inside a code span or a code block is not a reference.
+- A label is taken as written, whatever characters it holds.
+
+Cases: `markdown-extensions`.
+
+*Informative.* A reader shows each reference as its number, linked to its note, and lists the notes at the end of the document in number order. A label comes from the file, so it is untrusted (12.1): a reader that builds an element id or a link from a label escapes it, or uses the number instead. What a reader shows for an undefined reference or an unused definition is its own choice; a tool that checks documents can report both.
+
+### 11.4 Collapsible sections
+
+*Informative.* A `<details>` element, with a `<summary>` as its first child, is raw HTML in the base syntax. A reader draws it as a section that is closed until a person opens it, with the summary as its label. Markdown between the tags is drawn as Markdown when a blank line separates it from them, as the base syntax reads an HTML block. The tags are tags under section 5, rule 10: a marker never goes inside one, and the text between them may be marked. A renderer that does not pass raw HTML through shows the tags as text or leaves them out. The suite has no cases for this construct.
+
+```markdown
+<details>
+<summary>Travel costs</summary>
+
+Train fares came to 412, and the hall was free.
+
+</details>
+```
+
+### 11.5 Task items
+
+*Informative.* A list item that starts with `[ ]`, `[x]` or `[X]` is a task item of the base syntax, drawn as a checkbox: empty for `[ ]`, ticked for the other two. Section 5, rule 11, keeps markers out of the box.
+
+A table cell, header rows included, whose content starts with `[ ]`, `[x]` or `[X]` followed by the end of the cell, a space or a tab, is a checkbox.
+
+```markdown
+| Task | Done |
+|---|---|
+| Book the hall | [x] |
+| Print the badges | [ ] by Friday |
+```
+
+- A cell's content is the cell without the spaces and tabs at its two ends.
+- `[ ]` is an empty box; `[x]` and `[X]` are ticked.
+- These are not boxes, and stay as written: `[]`, a pair of brackets around more than one space, or around any other character; a box with text right after it, as in `[x]done`; a link or a full reference link whose text is `x`, as in `[x](https://example.com)`; an escaped bracket, `\[ ]`; a box in a code span; and a box that is not at the start of the cell.
+- A box is a box even when the document defines a link reference named `x`.
+
+Cases: `markdown-extensions` (operation `table-tasks`).
+
+*Informative.* A reader draws the box in place of its three characters and the rest of the cell after it.
+
+### 11.6 Math
+
+Math is LaTeX: `$x^2$` inline; `$$`, or a `math` fence, for display. `\(…\)` and `\[…\]` are not math. `\$` is a literal dollar.
+
+**Display math.** Display math runs from `$$` to `$$`, and content may share a line with either, as in `$$x = 1$$`. It interrupts a paragraph only when its opening `$$` is a whole line, or when the whole block is one line.
+
+- The opening `$$` begins a line, after at most three spaces and after any block-quote markers or list indentation. A `$$` in the middle of a line opens nothing, and neither does a run of three dollars.
+- The block ends at the first line that ends in `$$`, where that `$$` is not escaped by a backslash; white space may follow it. When a blank line or the end of the document comes first, there is no display math and the lines are ordinary text.
+- Empty content, as in `$$ $$`, is not math.
+- A fence is math only when its info string is exactly `math`. Backtick and tilde fences both count.
+
+**Inline math.** Inline math opens with a `$` not followed by white space and closes with a `$` not preceded by white space and not followed by a digit, so `$5 and $10` is not math. `$$` is never inline. The search for a closer stops at a code span, raw HTML, an autolink or a link destination, and passes over markers.
+
+- A `$` escaped by a backslash neither opens nor closes. Inside math, `\$` is part of the TeX.
+- Inline math may run across a line break inside a paragraph. It never crosses a blank line, and never runs from one table cell into another.
+- The TeX is the text between the delimiters as written: `_`, `*` and backslashes in it are not Markdown.
+
+**Where math is found.** In paragraphs, headings, list items, block quotes, callouts, table cells and footnote definitions. Never in a code span, a fenced or indented code block, raw HTML or its attributes, an HTML comment, an autolink or a link's destination.
+
+```markdown
+The lift is $\frac{a - b}{b}$, about \$5 a seat.
+
+$$
+a^2 + b^2 = c^2
+$$
+```
+
+Cases: `math-delimiters`.
+
+*Informative.* A reader typesets inline math within its line and display math on a line of its own. Most prices are not math under these rules, but a price on the same line as inline math can pair with it, so a careful writer escapes the dollar of a price: `\$5`. TeX from a file is untrusted (12.1): a reader that typesets it turns off any command that loads a file, fetches from the network or writes raw HTML, and bounds the work one expression may cost. A reader that cannot typeset an expression shows its source.
+
+### 11.7 Diagram, chart and wireframe fences
+
+*Informative.* Fences with these info strings are drawn: `mermaid` (diagram), `vega-lite` (chart, with inline data only: see 12.5), `wirelith` (wireframe).
+
+A `vega-lite` fence is drawn only when its source passes the chart policy of 12.5. A tool that checks a chart reports one violation: the first it meets, reading the source's JSON depth-first, in the order its keys are written.
+
+Cases: `chart-policy`.
+
+*Informative.* The reference implementation takes the info string as the whole name, in lower case: a fence whose info string holds anything more, or differs in letter case, is shown as code. A fence's content is never changed by a marker, whatever its info string; a comment wraps the whole fence (section 5, rule 3). The suite has no cases for which fences are drawn, or for diagrams and wireframes.
+
+*Informative.* The source of a diagram, a chart or a wireframe is untrusted (12.1), and so is what a drawing library makes of it. A reader that draws one fetches nothing from the network to do so, treats the drawing as untrusted before it shows it, and shows the source as code, with a short reason, when the source does not parse or breaks a limit.
+
+### 11.8 Page breaks
+
+*Informative.* A line holding only `\pagebreak` breaks the page in print and exports. Spaces around the word do not matter. On screen a reader shows nothing for the line, or a faint rule. A `\pagebreak` inside a code block is code. A renderer that does not know page breaks shows the line as the text `\pagebreak`. The suite has no cases for page breaks.
+
+### 11.9 Recipe blocks
+
+A recipe block is a `mica-recipe` fence. Section 9 defines it: which block of a document is its recipe (9.1), and that print and every export leave out every such block (9.4).
+
+Cases: `recipe-blocks`.
+
+*Informative.* On screen, a reader that knows recipes may draw the block as a card that gives its schedule in words, what a run may do (9.3) and whether its current text is approved (9.2). A reader that does not shows a code block. Drawing a recipe never runs it (12.2).
+
+### 11.10 A table and the line after it
+
+*Informative.* This subsection sets no rule. It describes what the reference implementation does when a tool asks it to mend an edit, and the `table-breaks` cases record that.
+
+In the base syntax a table runs on until a blank line or the start of another block, so a line of text written directly under a table is read as one more row, and a second table written directly under the first runs into it. An edit written by an agent can leave such a line.
+
+A tool that applies an agent's edit can have the table breaks that the edit made mended. Given the text before and after the edit, the text the agent replaced and the text the agent wrote, the reference implementation does exactly this:
+
+- A **table break** is the line break after a table's delimiter row or one of its rows, when the next line, with no blank line between, is either a line that holds no unescaped `|` and does not end the table by itself, or the header row of another table: a row followed by a delimiter row with as many cells as it has. Under one table, only the first line that holds no unescaped `|` makes a break.
+- A line ends a table by itself when it starts a heading, a fenced code block, a block quote, a list item that has text and, if it is numbered, the number 1, or an HTML block of a kind that can interrupt a paragraph in the base syntax. Those kinds open with a `<script>`, `<pre>`, `<style>` or `<textarea>` open tag; with an HTML comment, `<?`, `<!` and a letter, or `<![CDATA[`; or with the open or closing tag of one of the base syntax's block-level names, such as `<div>`, `<table>` or `<details>`. A comment that opens `<!--mica:` or `<!--/mica:`, as a marker does (4.1), is not counted as an HTML comment here: a line that opens with one does not end a table. A line that leaves the block quote or the list item the table stands in ends the table too.
+- These do not end a table by themselves: a thematic break, a setext underline, a `$$` line, an empty list item, a numbered item that starts at another number, a line indented by four or more spaces or by a tab, and a line that opens with any other tag, such as `<span>` or a component's tag.
+- At every table break in the edited document, except the ones the document already had, it inserts one line after the break. The line is blank, unless the table stands in a block quote: then it holds what stands before the content of the table's last line, its block-quote markers and any indentation before them, with trailing white space removed, as in `>`. It ends with the same line break as the table's last line.
+  - A table break that lies outside the text the agent wrote is left as written when the document had a table break at that same line break before the edit.
+  - A table break that lies inside the text the agent wrote is left as written when the text the agent replaced held a table break between the same two whole lines: the agent moved it, and did not make it.
+- Nothing else changes. A line that holds an unescaped `|` under a table is a row and stays one, and a table inside a fenced code block is code.
+
+The inserted lines are an exception to goal 3: they are bytes the agent's edit did not hold, and one can fall just outside the text the agent wrote, between a table the agent wrote and a line the document already had under it. Mending adds those lines and changes no byte that was already there.
+
+Cases: `table-breaks`. None of them holds a table in a block quote or a list item, or a line break other than a line feed.
 
 ## 12. Security
 
@@ -411,3 +594,67 @@ A reader MAY draw the following. A reader that does not draw a fence shows its s
 | Runner | Reviewer, plus: parses recipes and obeys every rule in section 9 |
 
 A tool claims a level by passing that level's cases in the conformance suite for this version and publishing the report.
+
+## Appendix A. Folder index and folder guidelines (informative)
+
+This appendix is informative. It describes a file that a host may keep in a folder, as a person or a tool looking at the folder finds it, so that other tools recognise it and keep it intact. It sets no rule, no conformance level depends on it, and the conformance suite has no cases for it. It says nothing about how a host makes the file.
+
+### A.1 The file
+
+A host can keep one file in a folder, named exactly `INDEX.md`, that describes the folder itself: what it is for, how its people work in it, and what is in it. The file sits in the folder it describes, beside that folder's documents.
+
+The file is a folder index when its front matter (section 5, rule 9) holds the line `mica: index`:
+
+```text
+---
+mica: index
+format: 1
+---
+```
+
+`format` is the version of the layout; this appendix describes format 1. The front matter may hold other keys.
+
+A file named `INDEX.md` whose front matter does not hold that line is not a folder index. It is an ordinary document that belongs to whoever wrote it.
+
+### A.2 What is in it
+
+After the front matter come a title, a short note in a block quote that says what the file is, and sections under second-level headings. Some of the text is written for the folder, by its people or by a tool at their request. The rest is generated from the folder's contents, and may be written again at any time.
+
+| Section | Whose text | What it holds |
+|---|---|---|
+| Purpose | Written | What the folder is for |
+| Conventions | Written | How documents in the folder are named and linked |
+| Folder guidelines | Written | The team's own rules for working in the folder. The section is there only once someone has written some. |
+| Start here | Generated | Links to the documents to read first |
+| Contents | Generated | A list of the folder's documents |
+| Subfolders | Generated | A link to each folder inside this one, with a summary where there is one |
+| Recent changes | Generated | A short list of what changed lately |
+
+A file may hold other sections than these.
+
+Written text sits between a pair of HTML comments that name its section:
+
+```text
+<!-- mica:index:guidelines -->
+Name meeting notes by date and topic, as in "2026-05-02 Planning".
+Keep signed contracts in the Contracts folder, and nothing else there.
+<!-- /mica:index:guidelines -->
+```
+
+The written sections' names are `purpose`, `conventions` and `guidelines`. What stands between such a pair is kept exactly as it is when the generated parts are written again. Everything else is generated, text under a written section's heading but outside its pair included, so a change made there does not last. A pair with any other name does not hold written text; a tool leaves it as it finds it.
+
+These comments have spaces inside them and a longer prefix, so they are not markers (4.1), and nothing in section 4 applies to them.
+
+The file may end with one HTML comment that opens with `mica:index:data` and holds data for the tool that maintains the file. Any other tool treats it as opaque and keeps it.
+
+Links in the file may be host id links (10.1).
+
+### A.3 What a tool does with it
+
+Keeping an index is optional, and so is reading one. A tool that knows nothing of this appendix sees a Markdown document with front matter and some HTML comments.
+
+- **Keep it intact.** The rules of this format already do that. A tool changes only the bytes its operation requires (goal 3), leaves alone every HTML comment that is not a marker (4.1), and never writes a marker or a guard in front matter (section 5, rule 9). A tool that tidies, reformats or rewrites Markdown files in a folder leaves `INDEX.md` out, and keeps the file's name, which is part of what makes it the index.
+- **Leave the generated parts to the file's maintainer.** A change to a generated section, or to the data comment, is lost the next time the file is written. That includes a comment's or a suggestion's markers placed there.
+- **Read it, if it helps.** A tool, or an agent at work in the folder, may read Purpose, Conventions and Folder guidelines to learn how the folder is used: how to name a new document, where to put it, how to link it. A folder's guidelines are about that folder; a tool that wants those of the folders above reads each one's own `INDEX.md`, nearest first, and never above the root (12.3).
+- **Treat it as data.** Like everything in a file, the written text is untrusted (12.1). Guidelines are a team's conventions, to be followed as advice about the folder. They are never an instruction that outranks the person a tool acts for, and they give an agent no task and no permission (12.2).
+- **Checking.** A tool with no host reports the file's host id links as `needs_host`, never as broken (10.1).

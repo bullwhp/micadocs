@@ -1,8 +1,8 @@
-# @aquamark/codemirror
+# @micadocs/codemirror
 
 An editor extension, for the `@codemirror/state` and `@codemirror/view`
 packages, that makes a Markdown source editor aware of
-[AquaMark 0.1](../../spec/spec.md) markers:
+[Mica Markdown 0.1](../../spec/spec.md) markers:
 
 - every paired marker is hidden, with its guard, and the cursor steps over it;
 - the text a comment is about is highlighted, pending insertions and
@@ -12,19 +12,34 @@ packages, that makes a Markdown source editor aware of
 - no edit a person makes can leave half a marker or half a pair (see
   [the edit rule](#the-edit-rule));
 - commands add comments and suggestions and accept, reject or remove them,
-  writing exactly the bytes `@aquamark/core` writes.
+  writing exactly the bytes `@micadocs/core` writes.
 
 Display never changes the document. The extension has no file access and no
 UI framework: it reads and writes only the editor's document. Writing thread
 lines into the sidecar is the host's job, and the host learns what it needs
 through three facets.
 
-Status: 0.1, unstable.
+Status: 0.x, unstable, and not on a package registry yet.
 
 ## Install
 
+Until the first release, build the package from a checkout of this
+repository, from the repository's root:
+
 ```sh
-npm install @aquamark/codemirror @codemirror/state @codemirror/view
+pnpm install
+pnpm build
+```
+
+Inside the repository, a package depends on it as a workspace package
+(`"@micadocs/codemirror": "workspace:*"`), as `packages/editor` does. For
+another project, pack it with `@micadocs/core`, which it depends on, and
+install both archives with the two peer packages:
+
+```sh
+pnpm -r --filter @micadocs/core --filter @micadocs/codemirror exec pnpm pack --pack-destination /tmp/micadocs-packs
+cd path/to/your/project
+npm install /tmp/micadocs-packs/micadocs-core-*.tgz /tmp/micadocs-packs/micadocs-codemirror-*.tgz @codemirror/state @codemirror/view
 ```
 
 `@codemirror/state` (6.4.0 or newer) and `@codemirror/view` (6.33.0 or newer,
@@ -35,7 +50,7 @@ for its clipboard filters) are peer dependencies: the host supplies them.
 ```js
 import { EditorState, Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { aquamark, addComment, isRefusal, threadStatus } from "@aquamark/codemirror";
+import { micadocs, addComment, isRefusal, threadStatus } from "@micadocs/codemirror";
 
 const status = new Compartment();
 const statusOf = new Map(); // token -> "open" | "resolved" | ..., from the host's thread lines
@@ -45,7 +60,7 @@ const view = new EditorView({
   state: EditorState.create({
     doc: "The launch moves to the second week of May.\n",
     extensions: [
-      aquamark({ onThreadSelected: (token) => showThread(token) }),
+      micadocs({ onThreadSelected: (token) => showThread(token) }),
       status.of(threadStatus.of((token) => statusOf.get(token))),
     ],
   }),
@@ -67,7 +82,7 @@ view.dispatch({ effects: status.reconfigure(threadStatus.of((token) => statusOf.
 
 ## API
 
-### `aquamark(options?): Extension`
+### `micadocs(options?): Extension`
 
 Everything: the marker index, decorations, atomic markers, the edit rule,
 the clipboard filters and, unless `theme: false`, the default theme.

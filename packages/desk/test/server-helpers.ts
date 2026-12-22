@@ -22,12 +22,14 @@ export async function tempDir(prefix: string): Promise<string> {
   return fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), prefix)));
 }
 
-/** A stand-in for the built app: an index page and one script. */
+/** A stand-in for the built app: an index page, one script, a font and a file of a type the server does not serve. */
 export async function fakeApp(dir: string): Promise<string> {
   const app = path.join(dir, "app");
   await fs.mkdir(path.join(app, "assets"), { recursive: true });
   await fs.writeFile(path.join(app, "index.html"), '<!doctype html><title>t</title><script type="module" src="./assets/app.js"></script>');
   await fs.writeFile(path.join(app, "assets", "app.js"), "export {};\n");
+  await fs.writeFile(path.join(app, "assets", "math.woff2"), "wOF2");
+  await fs.writeFile(path.join(app, "assets", "math.ttf"), "font");
   return app;
 }
 

@@ -5,13 +5,13 @@
  *
  * Sidecars are read and written through the app's file adapter, because the
  * app leaves `.mica/` folders out of its vault index. A note open in an editor
- * is changed through that editor, with @aquamark/codemirror's own commands, so
+ * is changed through that editor, with @micadocs/codemirror's own commands, so
  * the change can be undone; any other note through `Vault.process`. Nothing
  * here uses the network or any file outside the vault, and nothing logs note
  * text, comment bodies or names.
  */
-import { aquamark } from "@aquamark/codemirror";
-import { AquaMarkError, markers, type FileStore } from "@aquamark/core";
+import { micadocs } from "@micadocs/codemirror";
+import { MicaDocsError, markers, type FileStore } from "@micadocs/core";
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { MarkdownView, Notice, Plugin, TFile, editorInfoField, normalizePath, type Editor, type WorkspaceLeaf } from "obsidian";
 import { changedSpan } from "./edit";
@@ -21,7 +21,7 @@ import { threadStatuses, threadsForPanel, type PanelAction } from "./model";
 import { ThreadsView, VIEW_TYPE_THREADS, type PanelState } from "./panel";
 import { followRename } from "./rename";
 import * as review from "./review";
-import { AquaMarkSettingTab, readSettings, type AquaMarkSettings } from "./settings";
+import { MicaDocsSettingTab, readSettings, type MicaDocsSettings } from "./settings";
 import { adapterStore } from "./store";
 
 /** How often the open panel checks the shown note's comments file for lines another writer appended. */
@@ -54,20 +54,20 @@ const MESSAGES: Record<string, string> = {
   edit_mismatch: "The editor would have made a different change than planned. Nothing was written.",
 };
 
-/** True when the app's editor has what @aquamark/codemirror needs: the clipboard filters of @codemirror/view 6.33. */
+/** True when the app's editor has what @micadocs/codemirror needs: the clipboard filters of @codemirror/view 6.33. */
 export function editorSupportsExtension(): boolean {
   return typeof (EditorView as unknown as Record<string, unknown>).clipboardInputFilter !== "undefined";
 }
 
 function describe(err: unknown): string {
-  if (err instanceof AquaMarkError) return MESSAGES[err.code] ?? `The action was refused (${err.code}).`;
+  if (err instanceof MicaDocsError) return MESSAGES[err.code] ?? `The action was refused (${err.code}).`;
   return "The action failed.";
 }
 
 type ThreadAction = "reply" | "resolve" | "reopen" | "accept" | "reject";
 
-export default class AquaMarkPlugin extends Plugin {
-  override settings: AquaMarkSettings = readSettings(null);
+export default class MicaDocsPlugin extends Plugin {
+  override settings: MicaDocsSettings = readSettings(null);
   private store!: FileStore;
   /** The note the panel follows: the last one shown in an editor. */
   private shownPath: string | null = null;
@@ -95,19 +95,19 @@ export default class AquaMarkPlugin extends Plugin {
           reveal: (path, token) => this.reveal(path, token),
         }),
     );
-    this.addSettingTab(new AquaMarkSettingTab(this.app, this));
+    this.addSettingTab(new MicaDocsSettingTab(this.app, this));
 
     // Editor extension: markers hidden, anchors and suggestions drawn, the edit rule.
     if (editorSupportsExtension()) {
       this.extensionOn = true;
       this.registerEditorExtension([
-        aquamark({ onThreadSelected: (token) => this.highlight(token) }),
+        micadocs({ onThreadSelected: (token) => this.highlight(token) }),
         this.statuses.extension(),
         this.viewTracker(),
       ]);
     } else {
       new Notice(
-        "AquaMark: this version of the app's editor is too old for the editor extension, so markers stay visible while editing. Comments, suggestions and the threads panel still work.",
+        "Mica Markdown: this version of the app's editor is too old for the editor extension, so markers stay visible while editing. Comments, suggestions and the threads panel still work.",
       );
     }
 
@@ -215,7 +215,7 @@ export default class AquaMarkPlugin extends Plugin {
   private viewFor(path: string): EditorView | null {
     let found: EditorView | null = null;
     for (const view of this.views) {
-      if (AquaMarkPlugin.pathOf(view) !== path) continue;
+      if (MicaDocsPlugin.pathOf(view) !== path) continue;
       if (view.hasFocus) return view;
       found ??= view;
     }
@@ -242,7 +242,7 @@ export default class AquaMarkPlugin extends Plugin {
     const editor = this.editorFor(path);
     if (editor) return editor.getValue();
     const file = this.app.vault.getFileByPath(path);
-    if (!file) throw new AquaMarkError("not_found", "the note does not exist");
+    if (!file) throw new MicaDocsError("not_found", "the note does not exist");
     return this.app.vault.read(file);
   }
 
@@ -261,7 +261,7 @@ export default class AquaMarkPlugin extends Plugin {
    * stale note (spec 8.5).
    */
   private writer(): review.DocumentWriter {
-    const stale = (): AquaMarkError => new AquaMarkError("stale_document", "the note changed after the edit was planned");
+    const stale = (): MicaDocsError => new MicaDocsError("stale_document", "the note changed after the edit was planned");
     const apply = async (e: review.DocumentEdit): Promise<void> => {
       const view = this.extensionOn && e.op ? this.viewFor(e.path) : null;
       if (view && e.op) {
@@ -271,15 +271,15 @@ export default class AquaMarkPlugin extends Plugin {
       const editor = this.editorFor(e.path);
       if (editor) {
         if (editor.getValue() !== e.before) throw stale();
-        AquaMarkPlugin.edit(editor, e.before, e.after);
+        MicaDocsPlugin.edit(editor, e.before, e.after);
         if (editor.getValue() !== e.after) {
-          AquaMarkPlugin.edit(editor, editor.getValue(), e.before);
-          throw new AquaMarkError("edit_mismatch", "the editor changed the edit; it was undone");
+          MicaDocsPlugin.edit(editor, editor.getValue(), e.before);
+          throw new MicaDocsError("edit_mismatch", "the editor changed the edit; it was undone");
         }
         return;
       }
       const file = this.app.vault.getFileByPath(e.path);
-      if (!file) throw new AquaMarkError("not_found", "the note does not exist");
+      if (!file) throw new MicaDocsError("not_found", "the note does not exist");
       await this.app.vault.process(file, (data) => {
         if (data !== e.before) throw stale();
         return e.after;
@@ -548,7 +548,7 @@ export default class AquaMarkPlugin extends Plugin {
   private openPaths(): Set<string> {
     const out = new Set<string>();
     for (const view of this.views) {
-      const path = AquaMarkPlugin.pathOf(view);
+      const path = MicaDocsPlugin.pathOf(view);
       if (path !== null) out.add(path);
     }
     return out;
@@ -581,7 +581,7 @@ export default class AquaMarkPlugin extends Plugin {
       }
     }
     for (const view of this.views) {
-      const path = AquaMarkPlugin.pathOf(view);
+      const path = MicaDocsPlugin.pathOf(view);
       this.statuses.update(view, (path !== null ? byPath.get(path) : undefined) ?? new Map());
     }
   }

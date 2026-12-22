@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `aquamark-desk [folder] [--port <n>] [--no-open]`: start the review app on
+ * `micadocs-desk [folder] [--port <n>] [--no-open]`: start the review app on
  * this machine for one folder, print its address, and open it in the
  * browser. Stops on Ctrl+C.
  *
@@ -11,13 +11,13 @@ import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { configDir } from "@aquamark/cli/ops";
+import { configDir } from "@micadocs/cli/ops";
 import { openBrowser } from "./open.js";
 import { startDesk } from "./server.js";
 
-export const USAGE = `Usage: aquamark-desk [folder] [--port <n>] [--no-open]
+export const USAGE = `Usage: micadocs-desk [folder] [--port <n>] [--no-open]
 
-Start the AquaMark review app for a folder (default: the current folder) on
+Start the Mica Docs review app for a folder (default: the current folder) on
 this machine, at an address only this machine can reach, and open it in the
 browser. Files stay where they are; nothing is uploaded.
 
@@ -98,7 +98,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     args = parseArgs(argv);
   } catch (err) {
-    process.stderr.write(`aquamark-desk: ${(err as Error).message}\n${USAGE}\n`);
+    process.stderr.write(`micadocs-desk: ${(err as Error).message}\n${USAGE}\n`);
     return 2;
   }
   if (args.help) {
@@ -111,7 +111,7 @@ export async function main(argv: string[]): Promise<number> {
   }
   const problem = await folderProblem(args.folder);
   if (problem !== null) {
-    process.stderr.write(`aquamark-desk: ${problem}\n`);
+    process.stderr.write(`micadocs-desk: ${problem}\n`);
     return 1;
   }
   const appDir = fileURLToPath(new URL("../app", import.meta.url));
@@ -122,13 +122,13 @@ export async function main(argv: string[]): Promise<number> {
       port: args.port,
       appDir,
       configDir: configDir(),
-      log: (line) => process.stderr.write(`aquamark-desk: ${line}\n`),
+      log: (line) => process.stderr.write(`micadocs-desk: ${line}\n`),
     });
   } catch (err) {
-    process.stderr.write(`aquamark-desk: ${startProblem(err, args.port)}\n`);
+    process.stderr.write(`micadocs-desk: ${startProblem(err, args.port)}\n`);
     return 1;
   }
-  process.stdout.write(`AquaMark review is running for ${desk.storage.root}\nOpen this address (it works once): ${desk.url}\nPress Ctrl+C to stop.\n`);
+  process.stdout.write(`Mica Docs review is running for ${desk.storage.root}\nOpen this address (it works once): ${desk.url}\nPress Ctrl+C to stop.\n`);
   if (args.open && !(await openBrowser(desk.url))) {
     process.stdout.write("The browser could not be opened; open the address above yourself.\n");
   }

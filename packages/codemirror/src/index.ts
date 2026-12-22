@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
  * An editor extension that makes a Markdown source editor aware of the
- * AquaMark format: markers are hidden, comments and suggestions are drawn,
+ * Mica Markdown format: markers are hidden, comments and suggestions are drawn,
  * edits never leave half a marker pair, and commands write exactly what
- * `@aquamark/core` writes.
+ * `@micadocs/core` writes.
  *
  * It has no file access and no UI framework. Writing thread lines is the
  * host's job; the host hears about the document through the facets below.
@@ -15,7 +15,7 @@ import { newThreadToken, threadSelected, threadStatus, type ThreadStatus } from 
 import { markerIndex, selectedThreadField } from "./index-field.js";
 import { baseTheme } from "./theme.js";
 
-export interface AquaMarkOptions {
+export interface MicaDocsOptions {
   /** Called when the cursor enters or leaves a thread. Same as providing `threadSelected`. */
   onThreadSelected?: (token: string | null) => void;
   /**
@@ -30,7 +30,7 @@ export interface AquaMarkOptions {
 }
 
 /** The whole extension: marker index, decorations, atomic markers, the edit rule, clipboard filters and theme. */
-export function aquamark(options: AquaMarkOptions = {}): Extension {
+export function micadocs(options: MicaDocsOptions = {}): Extension {
   const ext: Extension[] = [markerIndex, selectedThreadField, decorationField, atomicMarkers, editRule, selectionReporter];
   if (options.onThreadSelected) ext.push(threadSelected.of(options.onThreadSelected));
   if (options.threadStatus) ext.push(threadStatus.of(options.threadStatus));

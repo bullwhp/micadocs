@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
- * A page for the browser tests, served with the hosted app's content
+ * A page for the browser tests, served with the browser build's content
  * security policy. `#contract` runs the storage contract against the
  * origin-private file system; `#app` puts a document there and starts the
  * app on it.
  */
+import { assets } from "../../src/app/assets.js";
+import { setupPage } from "../../src/app/page.js";
 import { ReviewApp } from "../../src/app/review-app.js";
 import "../../src/app/styles.css";
 import { handleStorage } from "../../src/storage/handle.js";
@@ -45,6 +47,7 @@ async function contract(): Promise<void> {
 }
 
 async function app(): Promise<void> {
+  setupPage(assets);
   const dir = await fresh("app");
   await seedHandle(dir, "Launch.md", "# Launch\n\nThe launch moves to &#8288;<!--mica:c:q7Lw2RtY9pXa-->the second week of May<!--/mica:c:q7Lw2RtY9pXa-->.\n\n<script>window.__ran = true</script>\n");
   const root = document.getElementById("app") as HTMLElement;

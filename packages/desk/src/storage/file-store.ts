@@ -7,7 +7,7 @@
  * text back gives the same bytes. Nothing is ever moved or deleted: `rename`
  * refuses.
  */
-import type { FileStore } from "@aquamark/core";
+import type { FileStore } from "@micadocs/core";
 import { StorageError, isStorageError, type Storage } from "./types.js";
 
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true });

@@ -1,11 +1,11 @@
 {
-  "name": "@aquamark/cli",
+  "name": "@micadocs/cli",
   "version": "0.2.0",
-  "description": "Command-line tool for AquaMark: check documents, comment, suggest, review and manage recipes using only files.",
+  "description": "Command-line tool for Mica Markdown: check documents, comment, suggest, review and manage recipes using only files.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aquamark-md/aquamark.git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
     "directory": "packages/cli"
   },
   "type": "module",
@@ -13,7 +13,8 @@
     "node": ">=22"
   },
   "bin": {
-    "aquamark": "./bin/aquamark"
+    "micadocs": "./bin/micadocs",
+    "aquamark": "./bin/micadocs"
   },
   "exports": {
     "./ops": {
@@ -32,7 +33,7 @@
     "typecheck": "node scripts/generate-meta.mjs && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@aquamark/core": "workspace:*"
+    "@micadocs/core": "workspace:*"
   },
   "publishConfig": {
     "access": "public",

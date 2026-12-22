@@ -7,7 +7,7 @@
  * platform's generator, and it is masked.
  */
 import { describe, expect, it } from "vitest";
-import * as ops from "@aquamark/cli/ops";
+import * as ops from "@micadocs/cli/ops";
 import * as review from "../src/review";
 import { vault, type Vault } from "./helpers";
 

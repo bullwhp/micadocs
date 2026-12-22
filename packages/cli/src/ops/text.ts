@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** Small text helpers: finding a quote, line numbers, the heading above a place. */
-import { review, type Range } from "@aquamark/core";
+import { review, type Range } from "@micadocs/core";
 import { UsageError } from "./workspace.js";
 
 /**

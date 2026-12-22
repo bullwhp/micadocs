@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@aquamark/desk`: a small web app for reviewing a folder of AquaMark
- * documents. The `aquamark-desk` command starts it; this entry exports the
+ * `@micadocs/desk`: a small web app for reviewing a folder of Mica Markdown
+ * documents. The `micadocs-desk` command starts it; this entry exports the
  * server, the storage contract the app is built on, and the policy every
  * backend shares.
  */

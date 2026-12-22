@@ -4,7 +4,7 @@
  * and the fragments of headings and code blocks.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   type FileStore,
   type HostResolver,
   type LinkRef,
@@ -557,7 +557,7 @@ export async function treeFromStore(store: FileStore, root?: string, withContent
   const files: TreeFile[] = [];
   const tree: Tree = { root: rootId, folders: [], docs: [], files };
   const top = await store.list(rootId);
-  if (top === null) throw new AquaMarkError("not_a_folder", "The tree root is not a folder");
+  if (top === null) throw new MicaDocsError("not_a_folder", "The tree root is not a folder");
 
   const walk = async (dir: string, names: string[]): Promise<void> => {
     for (const name of [...names].sort()) {

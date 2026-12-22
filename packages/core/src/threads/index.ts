@@ -13,7 +13,7 @@
  * name (spec 12.6): messages name files, counts and error classes only.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   SPEC_VERSION,
   type Actor,
   type AnchorLine,
@@ -633,13 +633,13 @@ export function mayAnswer(thread: FoldedThread, commentId: string, actor: Actor,
  * backslash or a NUL character. The root itself is `""`.
  */
 export function normalizePath(p: string): string {
-  if (typeof p !== "string" || p.includes("\0") || p.includes("\\")) throw new AquaMarkError("invalid_path", "invalid path");
-  if (p.startsWith("/")) throw new AquaMarkError("outside", "path is outside the tree");
+  if (typeof p !== "string" || p.includes("\0") || p.includes("\\")) throw new MicaDocsError("invalid_path", "invalid path");
+  if (p.startsWith("/")) throw new MicaDocsError("outside", "path is outside the tree");
   const out: string[] = [];
   for (const seg of p.split("/")) {
     if (seg === "" || seg === ".") continue;
     if (seg === "..") {
-      if (out.length === 0) throw new AquaMarkError("outside", "path is outside the tree");
+      if (out.length === 0) throw new MicaDocsError("outside", "path is outside the tree");
       out.pop();
     } else out.push(seg);
   }
@@ -704,7 +704,7 @@ export function parseManifest(text: string): Manifest | null {
 /** The paths of the sidecar with `key` for the document at `docPath`. */
 export function sidecarPaths(docPath: string, key: string): SidecarRef {
   const doc = normalizePath(docPath);
-  if (!isKey(key)) throw new AquaMarkError("invalid_key", "invalid sidecar key");
+  if (!isKey(key)) throw new MicaDocsError("invalid_key", "invalid sidecar key");
   const dir = joinPath(dirOf(doc), SIDECAR_DIR, key);
   return { key, dir, manifestPath: `${dir}/manifest.json`, commentsPath: `${dir}/comments/comments.jsonl` };
 }
@@ -770,8 +770,8 @@ function manifestText(m: Record<string, unknown>): string {
 export async function createSidecar(store: FileStore, docPath: string, key?: string): Promise<SidecarRef> {
   const ref = sidecarPaths(docPath, key ?? mint(MINTED_LENGTH));
   const name = baseOf(normalizePath(docPath));
-  if (!isDocumentName(name)) throw new AquaMarkError("invalid_document_name", "invalid document name");
-  if (await exists(store, ref.dir)) throw new AquaMarkError("sidecar_exists", `a sidecar with this key already exists in ${dirOf(ref.dir)}`);
+  if (!isDocumentName(name)) throw new MicaDocsError("invalid_document_name", "invalid document name");
+  if (await exists(store, ref.dir)) throw new MicaDocsError("sidecar_exists", `a sidecar with this key already exists in ${dirOf(ref.dir)}`);
   await store.writeText(ref.manifestPath, manifestText({ aquamark: SPEC_VERSION, key: ref.key, document: name }));
   return ref;
 }
@@ -782,7 +782,7 @@ export async function createSidecar(store: FileStore, docPath: string, key?: str
  * not a string. A manifest that is not a JSON object is replaced.
  */
 export async function repairManifest(store: FileStore, sidecar: SidecarRef, documentName: string): Promise<void> {
-  if (!isDocumentName(documentName)) throw new AquaMarkError("invalid_document_name", "invalid document name");
+  if (!isDocumentName(documentName)) throw new MicaDocsError("invalid_document_name", "invalid document name");
   const text = await readBounded(store, sidecar.manifestPath, MANIFEST_MAX_BYTES);
   let m: Record<string, unknown> = {};
   if (text !== null) {
@@ -805,7 +805,7 @@ export async function repairManifest(store: FileStore, sidecar: SidecarRef, docu
  */
 export async function ensureSidecar(store: FileStore, docPath: string): Promise<SidecarRef> {
   const lookup = await findSidecar(store, docPath);
-  if (lookup.status === "ambiguous_sidecar") throw new AquaMarkError("ambiguous_sidecar", `${lookup.candidates.length} sidecars qualify`);
+  if (lookup.status === "ambiguous_sidecar") throw new MicaDocsError("ambiguous_sidecar", `${lookup.candidates.length} sidecars qualify`);
   if (lookup.status === "none") return createSidecar(store, docPath);
   if (lookup.repairManifest) await repairManifest(store, lookup.sidecar, baseOf(normalizePath(docPath)));
   return lookup.sidecar;
@@ -819,7 +819,7 @@ export async function ensureSidecar(store: FileStore, docPath: string): Promise<
 export async function readThreads(store: FileStore, sidecar: SidecarRef): Promise<FoldResult> {
   const size = await store.size(sidecar.commentsPath);
   if (size === null) return fold("");
-  if (size > LIMITS.fileBytes) throw new AquaMarkError("file_too_large", `${sidecar.commentsPath} is over ${LIMITS.fileBytes} bytes`);
+  if (size > LIMITS.fileBytes) throw new MicaDocsError("file_too_large", `${sidecar.commentsPath} is over ${LIMITS.fileBytes} bytes`);
   return fold((await store.readText(sidecar.commentsPath)) ?? "");
 }
 
@@ -880,16 +880,16 @@ export async function moveDocument(store: FileStore, fromPath: string, toPath: s
   const from = normalizePath(fromPath);
   const to = normalizePath(toPath);
   const name = baseOf(to);
-  if (!isDocumentName(name)) throw new AquaMarkError("invalid_document_name", "invalid document name");
-  if (!(await isFile(store, from))) throw new AquaMarkError("not_found", `${from} does not exist`);
-  if (await exists(store, to)) throw new AquaMarkError("exists", `${to} already exists`);
+  if (!isDocumentName(name)) throw new MicaDocsError("invalid_document_name", "invalid document name");
+  if (!(await isFile(store, from))) throw new MicaDocsError("not_found", `${from} does not exist`);
+  if (await exists(store, to)) throw new MicaDocsError("exists", `${to} already exists`);
   const lookup = await findSidecar(store, from);
-  if (lookup.status === "ambiguous_sidecar") throw new AquaMarkError("ambiguous_sidecar", `${lookup.candidates.length} sidecars qualify`);
+  if (lookup.status === "ambiguous_sidecar") throw new MicaDocsError("ambiguous_sidecar", `${lookup.candidates.length} sidecars qualify`);
   let target: SidecarRef | null = null;
   if (lookup.status === "found") {
     target = dirOf(from) === dirOf(to) ? lookup.sidecar : sidecarPaths(to, lookup.sidecar.key);
     if (target !== lookup.sidecar && (await exists(store, target.dir))) {
-      throw new AquaMarkError("sidecar_exists", `a sidecar with this key already exists in ${dirOf(target.dir)}`);
+      throw new MicaDocsError("sidecar_exists", `a sidecar with this key already exists in ${dirOf(target.dir)}`);
     }
   }
   await store.rename(from, to);
@@ -937,7 +937,7 @@ export async function followDocument(store: FileStore, fromPath: string, toPath:
   const to = normalizePath(toPath);
   if (from === to) return { status: "skipped" };
   const name = baseOf(to);
-  if (!isDocumentName(name)) throw new AquaMarkError("invalid_document_name", "invalid document name");
+  if (!isDocumentName(name)) throw new MicaDocsError("invalid_document_name", "invalid document name");
 
   // The lookup of spec 6.3, as if the document were still at its old path with its current text.
   const current = text ?? ((await isFile(store, to)) ? await store.readText(to) : null);
@@ -983,7 +983,7 @@ export async function conflictCopies(store: FileStore, sidecar: SidecarRef): Pro
 async function readComments(store: FileStore, sidecar: SidecarRef): Promise<string> {
   const size = await store.size(sidecar.commentsPath);
   if (size === null) return "";
-  if (size > LIMITS.fileBytes) throw new AquaMarkError("file_too_large", `${sidecar.commentsPath} is over ${LIMITS.fileBytes} bytes`);
+  if (size > LIMITS.fileBytes) throw new MicaDocsError("file_too_large", `${sidecar.commentsPath} is over ${LIMITS.fileBytes} bytes`);
   return (await store.readText(sidecar.commentsPath)) ?? "";
 }
 
@@ -1026,12 +1026,12 @@ async function appendRaw(store: FileStore, p: string, raw: string): Promise<bool
   if (physicalLines(text).includes(raw)) return false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const chunk = (text !== "" && !text.endsWith("\n") ? "\n" : "") + raw + "\n";
-    if (utf8Length(text) + utf8Length(chunk) > LIMITS.fileBytes) throw new AquaMarkError("file_too_large", `${p} would exceed its size bound`);
+    if (utf8Length(text) + utf8Length(chunk) > LIMITS.fileBytes) throw new MicaDocsError("file_too_large", `${p} would exceed its size bound`);
     await store.appendText(p, chunk);
     text = (await readBounded(store, p, LIMITS.fileBytes)) ?? "";
     if (physicalLines(text).includes(raw)) return true;
   }
-  throw new AquaMarkError("not_confirmed", `a merged line could not be confirmed in ${p}`);
+  throw new MicaDocsError("not_confirmed", `a merged line could not be confirmed in ${p}`);
 }
 
 /**
@@ -1083,7 +1083,7 @@ export function memoryStore(files?: Record<string, string>): FileStore & { files
   };
   const writable = (p: string): string => {
     const n = normalizePath(p);
-    if (n === "" || isDir(n)) throw new AquaMarkError("is_directory", `${n || "the root"} is a folder`);
+    if (n === "" || isDir(n)) throw new MicaDocsError("is_directory", `${n || "the root"} is a folder`);
     return n;
   };
   return {
@@ -1115,15 +1115,15 @@ export function memoryStore(files?: Record<string, string>): FileStore & { files
     async rename(fromP, toP) {
       const from = normalizePath(fromP);
       const to = normalizePath(toP);
-      if (map.has(to) || isDir(to)) throw new AquaMarkError("exists", `${to} already exists`);
+      if (map.has(to) || isDir(to)) throw new MicaDocsError("exists", `${to} already exists`);
       const text = map.get(from);
       if (text !== undefined) {
         map.set(to, text);
         map.delete(from);
         return;
       }
-      if (from === "" || !isDir(from)) throw new AquaMarkError("not_found", `${from} does not exist`);
-      if (to.startsWith(from + "/")) throw new AquaMarkError("invalid_path", "cannot move a folder into itself");
+      if (from === "" || !isDir(from)) throw new MicaDocsError("not_found", `${from} does not exist`);
+      if (to.startsWith(from + "/")) throw new MicaDocsError("invalid_path", "cannot move a folder into itself");
       for (const [k, v] of [...map.entries()]) {
         if (!k.startsWith(from + "/")) continue;
         map.set(to + k.slice(from.length), v);

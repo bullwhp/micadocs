@@ -16,7 +16,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { AquaMarkError, recipes, type Actor, type Recipe, type RecipeErrorReason } from "@aquamark/core";
+import { MicaDocsError, recipes, type Actor, type Recipe, type RecipeErrorReason } from "@micadocs/core";
 import { PROGRAM_NAME } from "../meta.generated.js";
 import { lineOf } from "./text.js";
 import { walkPaths } from "./walk.js";
@@ -83,10 +83,10 @@ export const APPROVALS_FILE = "approvals.jsonl";
 /**
  * The user's config directory for this program:
  *
- * 1. `$AQUAMARK_CONFIG_DIR` when set and not empty;
- * 2. `$XDG_CONFIG_HOME/aquamark` when that is set;
- * 3. on Windows, `%APPDATA%\aquamark`;
- * 4. otherwise `~/.config/aquamark`.
+ * 1. `$MICADOCS_CONFIG_DIR` when set and not empty;
+ * 2. `$XDG_CONFIG_HOME/micadocs` when that is set;
+ * 3. on Windows, `%APPDATA%\micadocs`;
+ * 4. otherwise `~/.config/micadocs`.
  *
  * The folder name is the program name, from the repository's NAME file.
  */
@@ -239,21 +239,21 @@ export interface ApproveResult extends RecipeInfo {
  */
 export async function approveRecipe(ws: Workspace, options: { doc: string; actor: ActorInput }): Promise<ApproveResult> {
   const actor = toActor(options.actor);
-  if (actor.via !== undefined) throw new AquaMarkError("agent_approval", "a recipe is approved by a person, not by an agent");
+  if (actor.via !== undefined) throw new MicaDocsError("agent_approval", "a recipe is approved by a person, not by an agent");
   const doc = treePath(options.doc);
   const text = await readDocument(ws, doc);
   const info = inspect(doc, text, await readApprovals(ws), ws.root);
-  if (info.status === "none") throw new AquaMarkError("no_recipe", `${doc} has no recipe block`);
-  if (info.status === "invalid") throw new AquaMarkError("recipe_invalid", `the recipe in ${doc} does not parse (${info.reason})`);
+  if (info.status === "none") throw new MicaDocsError("no_recipe", `${doc} has no recipe block`);
+  if (info.status === "invalid") throw new MicaDocsError("recipe_invalid", `the recipe in ${doc} does not parse (${info.reason})`);
   const file = approvalsPath(ws);
   const dir = await realish(path.dirname(file));
-  if (isInside(ws.root, dir)) throw new AquaMarkError("config_in_tree", "the config directory is inside the tree; approvals must live outside it");
+  if (isInside(ws.root, dir)) throw new MicaDocsError("config_in_tree", "the config directory is inside the tree; approvals must live outside it");
   const record: ApprovalRecord = { root: ws.root, document: doc, hash: info.hash as string, actor, ts: nowOf(ws).toISOString() };
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.appendFile(file, JSON.stringify(record) + "\n", "utf8");
   const check = await readApprovals(ws);
   if (!check.some((a) => a.root === record.root && a.document === doc && a.hash === record.hash && a.ts === record.ts)) {
-    throw new AquaMarkError("not_confirmed", "the approval could not be confirmed");
+    throw new MicaDocsError("not_confirmed", "the approval could not be confirmed");
   }
   return { ...info, status: "approved", file };
 }

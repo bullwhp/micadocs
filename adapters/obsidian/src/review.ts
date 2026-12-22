@@ -19,7 +19,7 @@
  * stable `code` and never hold note text, comment bodies or names.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   markers,
   review as core,
   threads,
@@ -28,7 +28,7 @@ import {
   type FoldResult,
   type Range,
   type SidecarRef,
-} from "@aquamark/core";
+} from "@micadocs/core";
 
 /** What a note edit does, for a host that applies it through an editor extension's own commands. */
 export type EditOp = core.EditOp;
@@ -72,27 +72,27 @@ export const MAX_ACTOR_LENGTH = 200;
 /** The actor for a line: the person named in the settings, without `via` (spec 7.3). */
 export function toActor(name: string | null | undefined): Actor {
   const trimmed = typeof name === "string" ? name.trim() : "";
-  if (trimmed === "") throw new AquaMarkError("actor_required", "set your name in the settings before writing");
+  if (trimmed === "") throw new MicaDocsError("actor_required", "set your name in the settings before writing");
   if (threads.codePointLength(trimmed) > MAX_ACTOR_LENGTH) {
-    throw new AquaMarkError("actor_too_long", `the actor name is over ${MAX_ACTOR_LENGTH} characters`);
+    throw new MicaDocsError("actor_too_long", `the actor name is over ${MAX_ACTOR_LENGTH} characters`);
   }
   return { name: trimmed };
 }
 
 function checkBody(body: unknown, required: boolean): string | null {
   if (body === undefined || body === null || body === "") {
-    if (required) throw new AquaMarkError("body_required", "a comment needs text");
+    if (required) throw new MicaDocsError("body_required", "a comment needs text");
     return null;
   }
-  if (typeof body !== "string" || body.trim() === "") throw new AquaMarkError("body_required", "the comment is empty");
+  if (typeof body !== "string" || body.trim() === "") throw new MicaDocsError("body_required", "the comment is empty");
   if (threads.codePointLength(body) > threads.LIMITS.body) {
-    throw new AquaMarkError("body_too_long", `the comment is over ${threads.LIMITS.body} characters`);
+    throw new MicaDocsError("body_too_long", `the comment is over ${threads.LIMITS.body} characters`);
   }
   return body;
 }
 
 function checkToken(token: unknown): string {
-  if (typeof token !== "string" || !markers.isToken(token)) throw new AquaMarkError("invalid_token", "not a well-formed thread token");
+  if (typeof token !== "string" || !markers.isToken(token)) throw new MicaDocsError("invalid_token", "not a well-formed thread token");
   return token;
 }
 

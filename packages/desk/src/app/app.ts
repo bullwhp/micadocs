@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: MIT
 /**
- * The app: the folder's documents, the open document's source and preview,
- * and saving. Everything goes through the host's storage.
+ * The app: the folder's documents, the open document in the editor and in
+ * the reading view beside it, and saving. Everything goes through the
+ * host's storage.
  */
 import type { ViewUpdate } from "@codemirror/view";
+import type { EditorHost } from "@micadocs/editor";
+import { isMarkdownName, mayWrite } from "../shared/policy.js";
+import { decodeText } from "../storage/file-store.js";
 import { isStorageError } from "../storage/types.js";
 import { ask, prompt } from "./dialogs.js";
+import { DocImages } from "./doc-images.js";
 import { h, replace } from "./dom.js";
-import { createEditor, type Editor } from "./editor.js";
+import { appEditorHost } from "./editor-host.js";
+import { createEditor, type Editor, type EditorOptions } from "./editor.js";
+import { FolderLinks } from "./folder-links.js";
 import type { Host } from "./host.js";
+import { micaLink } from "./mica-link.js";
 import { getPref, setPref } from "./prefs.js";
-import { renderPreview, type Rendered } from "./preview.js";
+import { ReadingView } from "./reading.js";
 import { OpenDocument } from "./session.js";
-import { documentTree, type FolderNode, type TreeNode } from "./tree.js";
+import { readFolder, type FolderNode, type TreeNode } from "./tree.js";
 
 /** How often the open document is checked for changes by other programs, while the page is visible. */
 export const POLL_MS = 2000;
@@ -21,6 +29,14 @@ export const MAX_NAME = 200;
 
 type Theme = "system" | "light" | "dark";
 
+/**
+ * True when the app may change the file at `path`: a Markdown document the
+ * file policy lets it write. Anything else opens read-only.
+ */
+export function canEdit(path: string): boolean {
+  return isMarkdownName(path) && mayWrite(path);
+}
+
 export class App {
   readonly host: Host;
   readonly root: HTMLElement;
@@ -28,12 +44,24 @@ export class App {
   editor: Editor | null = null;
   private name: string | null = null;
   private dirty = false;
+  /** True when the open file may not be changed: the editor takes no edits and nothing is written to it. */
+  protected readOnly = false;
   /** True while a write is under way; polling and other writes wait. */
   protected busy = false;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
-  private rendered: Rendered | null = null;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
+  private answersTimer: ReturnType<typeof setTimeout> | null = null;
   private conflictShown = false;
+  private readonly systemDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)") ?? null;
+  private readonly onSystemTheme = (): void => this.applyTheme(this.theme());
+
+  /** Answers for links between the folder's documents. */
+  protected readonly links: FolderLinks;
+  /** The open document's images, as object URLs. */
+  private readonly images: DocImages;
+  /** What the editor and the reading view ask the app for. */
+  readonly editorHost: EditorHost;
+  private readonly reading: ReadingView;
 
   readonly els = {
     files: h("nav", { class: "files", "aria-label": "Documents" }),
@@ -49,18 +77,33 @@ export class App {
     nameButton: h("button", { type: "button", class: "name-button" }),
     themeButton: h("button", { type: "button", class: "theme-button" }),
     live: h("div", { class: "visually-hidden", "aria-live": "polite" }),
-    empty: h("p", { class: "empty" }, "Choose a document on the left."),
+    empty: h("div", { class: "empty" }),
   };
 
   constructor(host: Host, root: HTMLElement) {
     this.host = host;
     this.root = root;
+    const storage = host.storage;
+    this.links = new FolderLinks(
+      async (path) => {
+        const data = await storage.read(path);
+        return data ? decodeText(data.bytes) : null;
+      },
+      () => this.answersChanged(),
+    );
+    this.images = new DocImages(storage, () => this.answersChanged());
+    const openDocument = (path: string, fragment: string | null): void => void this.followLink(path, fragment);
+    this.editorHost = appEditorHost({ links: this.links, images: this.images, path: () => this.doc?.path ?? null, openDocument });
+    this.reading = new ReadingView({ host: this.editorHost, openDocument });
+    replace(this.els.empty, h("p", {}, "Choose a document on the left."), micaLink(this.editorHost));
+    replace(this.els.previewPane, this.reading.root);
   }
 
   async start(): Promise<void> {
     const e = this.els;
     const theme = (getPref("theme") as Theme | null) ?? "system";
     this.applyTheme(theme);
+    this.systemDark?.addEventListener?.("change", this.onSystemTheme);
     e.themeButton.addEventListener("click", () => {
       const order: Theme[] = ["system", "light", "dark"];
       const next = order[(order.indexOf(this.theme()) + 1) % order.length] as Theme;
@@ -77,7 +120,7 @@ export class App {
       h(
         "div",
         { class: "app" },
-        h("header", { class: "topbar" }, h("h1", {}, "AquaMark review"), h("span", { class: "folder-name", title: "The folder under review" }, this.host.folderName), h("span", { class: "spacer" }), e.nameButton, e.themeButton, leave),
+        h("header", { class: "topbar" }, h("h1", {}, "Mica Docs review"), h("span", { class: "folder-name", title: "The folder under review" }, this.host.folderName), h("span", { class: "spacer" }), e.nameButton, e.themeButton, leave),
         e.files,
         h(
           "main",
@@ -112,7 +155,11 @@ export class App {
   stop(): void {
     if (this.pollTimer) clearInterval(this.pollTimer);
     this.pollTimer = null;
-    this.rendered?.dispose();
+    if (this.previewTimer) clearTimeout(this.previewTimer);
+    if (this.answersTimer) clearTimeout(this.answersTimer);
+    this.systemDark?.removeEventListener?.("change", this.onSystemTheme);
+    this.reading.dispose();
+    this.images.close();
     this.editor?.destroy();
   }
 
@@ -154,25 +201,31 @@ export class App {
   // Theme and name
   // -------------------------------------------------------------------------
 
+  /** The person's choice. */
   private theme(): Theme {
-    return (document.documentElement.dataset.theme as Theme | undefined) ?? "system";
+    return (document.documentElement.dataset.themeChoice as Theme | undefined) ?? "system";
   }
 
   isDark(): boolean {
     const t = this.theme();
-    if (t !== "system") return t === "dark";
-    try {
-      return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-    } catch {
-      return false;
-    }
+    return t === "system" ? (this.systemDark?.matches ?? false) : t === "dark";
   }
 
+  /**
+   * The root element carries the choice as `data-theme-choice` and the theme
+   * in effect, `light` or `dark`, as `data-theme`: the app's sheet, the
+   * editor package's sheets and the drawings all read the second.
+   */
   private applyTheme(theme: Theme): void {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.dataset.themeChoice = theme;
+    const dark = this.isDark();
+    const changed = root.dataset.theme !== (dark ? "dark" : "light");
+    root.dataset.theme = dark ? "dark" : "light";
     this.els.themeButton.textContent = `Theme: ${theme}`;
     this.els.themeButton.setAttribute("aria-label", `Theme: ${theme}. Change theme`);
-    this.editor?.setDark(this.isDark());
+    this.editor?.setDark(dark);
+    if (changed && this.doc) this.reading.retheme();
   }
 
   private showName(): void {
@@ -199,6 +252,8 @@ export class App {
       this.say("Your name is kept for this visit only: it could not be stored.");
     }
     this.showName();
+    // Which threads are the person's own goes by their name.
+    this.editor?.refreshStatus();
     return this.name;
   }
 
@@ -213,8 +268,10 @@ export class App {
 
   async refreshTree(): Promise<void> {
     try {
-      const tree = await documentTree(this.host.storage);
+      const { tree, links } = await readFolder(this.host.storage);
+      this.links.setTree(links);
       replace(this.els.files, tree.children.length === 0 ? h("p", { class: "empty" }, "No Markdown documents in this folder.") : this.treeList(tree));
+      this.answersChanged();
     } catch (err) {
       this.failure(err, "Listing the folder");
     }
@@ -242,6 +299,30 @@ export class App {
     }
   }
 
+  /**
+   * A link to a document of the folder was followed, in the editor or in
+   * the reading view. Only a Markdown document opens; a section is shown
+   * once the document is.
+   */
+  private async followLink(path: string, fragment: string | null): Promise<void> {
+    if (!isMarkdownName(path)) {
+      this.say(`${path} is not a Markdown document, so it does not open here.`);
+      return;
+    }
+    if (this.doc?.path !== path && !(await this.openDocument(path))) return;
+    if (fragment) this.goToSection(fragment);
+  }
+
+  /** Show the section a fragment names, in both views. */
+  goToSection(fragment: string): void {
+    this.editor?.showSection(fragment);
+    if (!this.els.previewPane.hidden) this.reading.goTo(fragment);
+  }
+
+  /**
+   * Open a file of the folder. A Markdown document the app may write opens
+   * for editing; any other file opens read-only.
+   */
   async openDocument(path: string): Promise<boolean> {
     if (this.dirty && this.doc && this.doc.path !== path) {
       const choice = await ask("Unsaved changes", `${this.doc.path} has changes that are not saved.`, [
@@ -264,27 +345,33 @@ export class App {
     }
     this.doc = doc;
     this.dirty = false;
+    this.readOnly = !canEdit(doc.path);
     this.conflictShown = false;
     this.hideBanner();
     this.els.title.textContent = path;
+    // The images of the document before this one are freed, and its neighbours' texts are read again when a link asks.
+    this.images.open(doc.path);
+    this.links.forget();
+    const shown = { label: `${this.readOnly ? "Text" : "Source"} of ${path}`, editable: !this.readOnly };
     if (!this.editor) {
       this.els.empty.remove();
       this.editor = createEditor({
         parent: this.els.editorPane,
         text: doc.text,
-        label: `Source of ${path}`,
+        ...shown,
+        host: this.editorHost,
         dark: this.isDark(),
         onChange: (u) => this.onEditorChange(u),
         onThreadSelected: (token) => this.onThreadSelected(token),
         status: (token) => this.threadStatus(token),
+        review: this.reviewHost(),
       });
     } else {
-      this.editor.load(doc.text);
-      this.editor.view.contentDOM.setAttribute("aria-label", `Source of ${path}`);
+      this.editor.load(doc.text, shown);
     }
     this.els.save.disabled = true;
     this.markCurrent();
-    this.say(`Opened ${path}`);
+    this.say(this.readOnly ? `Opened ${path}, read-only: the app changes only Markdown documents.` : `Opened ${path}`);
     this.renderPreviewNow();
     await this.documentLoaded();
     return true;
@@ -304,6 +391,16 @@ export class App {
     return undefined;
   }
 
+  /** What the editor's review layer asks of the app. Review features answer; without them nothing is asked. */
+  protected reviewHost(): EditorOptions["review"] {
+    return undefined;
+  }
+
+  /** The person's name as it stands, or null before they gave one. */
+  protected personName(): string | null {
+    return this.name;
+  }
+
   private onEditorChange(u: ViewUpdate): void {
     if (!u.docChanged || !this.doc || !this.editor) return;
     this.dirty = this.editor.text() !== this.doc.text;
@@ -321,17 +418,35 @@ export class App {
     this.previewTimer = setTimeout(() => this.renderPreviewNow(), 250);
   }
 
+  /** Render the reading view from the editor's text, so the two views show the same document. */
   renderPreviewNow(): void {
-    if (!this.doc || !this.editor || this.els.previewPane.hidden) return;
-    const old = this.rendered;
-    const doc = this.doc;
-    this.rendered = renderPreview(this.editor.text(), {
-      path: doc.path,
-      readImage: async (p) => (await this.host.storage.read(p))?.bytes ?? null,
-      openDocument: (p) => void this.openDocument(p),
-    });
-    replace(this.els.previewPane, this.rendered.root);
-    old?.dispose();
+    if (this.previewTimer) clearTimeout(this.previewTimer);
+    this.previewTimer = null;
+    if (!this.doc || !this.editor) return;
+    const text = this.editor.text();
+    // A link to a section of the open document is checked against the text as it is now.
+    this.links.setText(this.doc.path, text);
+    if (this.els.previewPane.hidden) return;
+    try {
+      this.reading.show(text);
+    } catch {
+      // The editor still holds the document. The message is fixed: an error from rendering could quote the text.
+      this.showBanner("The reading view could not be drawn for this document. The editor still works.");
+    }
+  }
+
+  /**
+   * An answer about a link or an image changed: a neighbour's text was
+   * read, an image arrived, the folder was listed again. Both views are
+   * drawn again, once for a burst of answers.
+   */
+  private answersChanged(): void {
+    if (this.answersTimer) return;
+    this.answersTimer = setTimeout(() => {
+      this.answersTimer = null;
+      this.editor?.refreshPreview();
+      this.renderPreviewNow();
+    }, 30);
   }
 
   private setPreview(on: boolean): void {
@@ -358,7 +473,7 @@ export class App {
 
   /** Save the open document. True when it was written. */
   async save(): Promise<boolean> {
-    if (!this.doc || !this.editor || this.busy) return false;
+    if (!this.doc || !this.editor || this.busy || this.readOnly) return false;
     if (!this.dirty) return true;
     if (!(await this.actorName())) {
       this.say("Not saved: a name is needed before the first write.");
@@ -429,7 +544,8 @@ export class App {
       this.failure(err, "Reloading");
       return;
     }
-    this.editor.load(this.doc.text);
+    this.editor.load(this.doc.text, { label: `${this.readOnly ? "Text" : "Source"} of ${this.doc.path}`, editable: !this.readOnly });
+    this.links.forget();
     this.dirty = false;
     this.conflictShown = false;
     this.els.save.disabled = true;

@@ -18,7 +18,7 @@
  * zone needs no formatter. Call `checkRunZone` first: with a zone the
  * formatter does not accept, these functions throw `zone_unsupported`.
  */
-import { AquaMarkError, type Recipe, type Weekday } from "../types.js";
+import { MicaDocsError, type Recipe, type Weekday } from "../types.js";
 import { ZONE_UNSUPPORTED, zoneSupported } from "./zones.js";
 
 /** The parts of a recipe a schedule needs. */
@@ -55,7 +55,7 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(zone: string): Intl.DateTimeFormat {
   let f = formatters.get(zone);
   if (!f) {
-    if (!zoneSupported(zone)) throw new AquaMarkError(ZONE_UNSUPPORTED, "this runtime cannot compute times in the recipe's zone");
+    if (!zoneSupported(zone)) throw new MicaDocsError(ZONE_UNSUPPORTED, "this runtime cannot compute times in the recipe's zone");
     f = new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
       hourCycle: "h23",
@@ -168,7 +168,7 @@ export function scheduledAfter(s: Schedule, at: Date): Date {
       }
     }
   }
-  if (best === null) throw new AquaMarkError("no_schedule", "the recipe has no scheduled time");
+  if (best === null) throw new MicaDocsError("no_schedule", "the recipe has no scheduled time");
   return new Date(best);
 }
 

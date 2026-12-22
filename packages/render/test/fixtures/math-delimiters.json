@@ -1,0 +1,577 @@
+{
+  "_comment": "The dollar-sign rules. Whatever decides what is math must find exactly `spans`, in document order. `tex` is the source between the delimiters with each line trimmed; display covers $$ blocks and ```math fences.",
+  "cases": [
+    {
+      "name": "prices in a sentence",
+      "markdown": "Seeds cost $5 and $10 a month, or $20,000 a year for farms. *(Must stay text.)*",
+      "spans": []
+    },
+    {
+      "name": "an escaped dollar and an escaped percent",
+      "markdown": "The fee is 5\\% of spend, billed in \\$ on the 1st. *(Must stay text.)*",
+      "spans": []
+    },
+    {
+      "name": "two thousands",
+      "markdown": "$20,000 and $30,000",
+      "spans": []
+    },
+    {
+      "name": "slash pair",
+      "markdown": "Choose $5/$10 sizes.",
+      "spans": []
+    },
+    {
+      "name": "ranges",
+      "markdown": "Ranges: $5-$10, $5–$10 and $5 - $10.",
+      "spans": []
+    },
+    {
+      "name": "price then later dollar",
+      "markdown": "It was $5. Then $6 more.",
+      "spans": []
+    },
+    {
+      "name": "opener followed by space",
+      "markdown": "Cost: $ 5 and $10",
+      "spans": []
+    },
+    {
+      "name": "closer followed by digit",
+      "markdown": "a $x$5 b",
+      "spans": []
+    },
+    {
+      "name": "currency codes",
+      "markdown": "US$5 or A$10 or C$15",
+      "spans": []
+    },
+    {
+      "name": "price table",
+      "markdown": "| Item | Price |\n| --- | --- |\n| Seeds | $5 |\n| Bulbs | $10/kg |\n| Trees | $20,000 |",
+      "spans": []
+    },
+    {
+      "name": "price list",
+      "markdown": "- Seeds: $5\n- Bulbs: $10\n- Trees: $20,000",
+      "spans": []
+    },
+    {
+      "name": "budget triple dollar",
+      "markdown": "$$$ budget",
+      "spans": []
+    },
+    {
+      "name": "double dollar mid-line",
+      "markdown": "We spent $$ on it and $$ more",
+      "spans": []
+    },
+    {
+      "name": "double dollar inline both sides",
+      "markdown": "Text $$x$$ text",
+      "spans": []
+    },
+    {
+      "name": "escaped opener",
+      "markdown": "\\$x$ and more",
+      "spans": []
+    },
+    {
+      "name": "all escaped",
+      "markdown": "Pay \\$5 or \\$10.",
+      "spans": []
+    },
+    {
+      "name": "lone dollar",
+      "markdown": "Just a $ sign.",
+      "spans": []
+    },
+    {
+      "name": "two prices, no space after the second dollar",
+      "markdown": "$3.99/tray/mo · $39.99/tray/yr",
+      "spans": []
+    },
+    {
+      "name": "a table of signed prices",
+      "markdown": "| Line | Q1 | Q2 | Change | Pct |\n| --- | --- | --- | --- | --- |\n| Net | $1,234 | $5,678 | $-910 | -3.2% |\n| Fees | −$1,393 | +$455 (flat) | $0 | 0% |",
+      "spans": []
+    },
+    {
+      "name": "a less-than before a price",
+      "markdown": "Costs stay low (<$1/day) for most farms.",
+      "spans": []
+    },
+    {
+      "name": "a code span beside a price",
+      "markdown": "Rows marked `_na` cost $2.2k in all.",
+      "spans": []
+    },
+    {
+      "name": "prices with suffixes and arrows",
+      "markdown": "The total went $9.7k → $446.5k (+$437k), or $4.7m vs $10.4m.",
+      "spans": []
+    },
+    {
+      "name": "escaped percent and dollar only",
+      "markdown": "Fees are 5\\% plus a flat \\$ amount.",
+      "spans": []
+    },
+    {
+      "name": "escaped pipes beside prices",
+      "markdown": "| Item | Note |\n| --- | --- |\n| Seeds \\| Bulbs | $10 \\| $20 |",
+      "spans": []
+    },
+    {
+      "name": "four-space-indented $$ is a continuation line",
+      "markdown": "Text\n    $$\n    x\n    $$",
+      "spans": []
+    },
+    {
+      "name": "simple inline pair",
+      "markdown": "$x$ and $y$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x"
+        },
+        {
+          "kind": "inline",
+          "tex": "y"
+        }
+      ]
+    },
+    {
+      "name": "inline, with text and a fraction",
+      "markdown": "Speed is $\\text{speed} = \\frac{\\text{distance}}{\\text{time}}$, and the gain in speed is",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "\\text{speed} = \\frac{\\text{distance}}{\\text{time}}"
+        }
+      ]
+    },
+    {
+      "name": "display, with subscripts",
+      "markdown": "$$\n\\text{gain} = \\frac{\\text{speed}_{\\text{after}} - \\text{speed}_{\\text{before}}}{\\text{speed}_{\\text{before}}}\n$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "\\text{gain} = \\frac{\\text{speed}_{\\text{after}} - \\text{speed}_{\\text{before}}}{\\text{speed}_{\\text{before}}}"
+        }
+      ]
+    },
+    {
+      "name": "a math fence",
+      "markdown": "```math\n\\text{area left} = \\text{whole area} - \\text{path}\n```",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "\\text{area left} = \\text{whole area} - \\text{path}"
+        }
+      ]
+    },
+    {
+      "name": "tilde math fence",
+      "markdown": "~~~math\na^2 + b^2 = c^2\n~~~",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "a^2 + b^2 = c^2"
+        }
+      ]
+    },
+    {
+      "name": "math fence info is exact",
+      "markdown": "```mathematica\nx\n```",
+      "spans": []
+    },
+    {
+      "name": "emphasis characters inside math",
+      "markdown": "$a_1 * b_2 * c_3$ and *em*",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a_1 * b_2 * c_3"
+        }
+      ]
+    },
+    {
+      "name": "underscores inside math",
+      "markdown": "Both $x_i$ and $y_i$ are _set_.",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x_i"
+        },
+        {
+          "kind": "inline",
+          "tex": "y_i"
+        }
+      ]
+    },
+    {
+      "name": "letters touching",
+      "markdown": "a$b$c",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "b"
+        }
+      ]
+    },
+    {
+      "name": "price beside math, unescaped (the rules make this one math)",
+      "markdown": "It costs $5, i.e. $x = 5$.",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "5, i.e. $x = 5"
+        }
+      ]
+    },
+    {
+      "name": "price beside math, escaped",
+      "markdown": "It costs \\$5, i.e. $x = 5$.",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x = 5"
+        }
+      ]
+    },
+    {
+      "name": "escaped dollar inside math",
+      "markdown": "$a\\$b$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a\\$b"
+        }
+      ]
+    },
+    {
+      "name": "backslashes inside math",
+      "markdown": "$a \\\\ b$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a \\\\ b"
+        }
+      ]
+    },
+    {
+      "name": "less than inside math",
+      "markdown": "$p<0.05$ and $x<y$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "p<0.05"
+        },
+        {
+          "kind": "inline",
+          "tex": "x<y"
+        }
+      ]
+    },
+    {
+      "name": "inline across a soft break",
+      "markdown": "where $a +\nb$ holds",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a +\nb"
+        }
+      ]
+    },
+    {
+      "name": "inline never crosses paragraphs",
+      "markdown": "$a\n\nb$",
+      "spans": []
+    },
+    {
+      "name": "unclosed inline",
+      "markdown": "Unbalanced: $\\frac{a}{b and no end",
+      "spans": []
+    },
+    {
+      "name": "heading",
+      "markdown": "# Total $n$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "n"
+        }
+      ]
+    },
+    {
+      "name": "single-line display",
+      "markdown": "$$x = 1$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x = 1"
+        }
+      ]
+    },
+    {
+      "name": "empty display",
+      "markdown": "$$ $$",
+      "spans": []
+    },
+    {
+      "name": "display then text",
+      "markdown": "$$\nx\n$$\nafter",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x"
+        }
+      ]
+    },
+    {
+      "name": "display interrupts a paragraph",
+      "markdown": "Text before\n$$\nx\n$$\nafter",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x"
+        }
+      ]
+    },
+    {
+      "name": "single-line display interrupts a paragraph",
+      "markdown": "Text\n$$x$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x"
+        }
+      ]
+    },
+    {
+      "name": "only a whole $$ line interrupts a paragraph",
+      "markdown": "Text\n$$x\ny$$",
+      "spans": []
+    },
+    {
+      "name": "display unterminated at blank line",
+      "markdown": "$$\nx\n\nmore",
+      "spans": []
+    },
+    {
+      "name": "display unterminated at end",
+      "markdown": "$$\nx",
+      "spans": []
+    },
+    {
+      "name": "display content on delimiter lines",
+      "markdown": "$$a +\nb$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "a +\nb"
+        }
+      ]
+    },
+    {
+      "name": "display escaped closer",
+      "markdown": "$$\na \\$$\nb\n$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "a \\$$\nb"
+        }
+      ]
+    },
+    {
+      "name": "display multi-line",
+      "markdown": "$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}"
+        }
+      ]
+    },
+    {
+      "name": "code span",
+      "markdown": "Use `$x$` in code",
+      "spans": []
+    },
+    {
+      "name": "code span holds the closer",
+      "markdown": "$a `b$` c",
+      "spans": []
+    },
+    {
+      "name": "fenced code",
+      "markdown": "```\n$x$\n$$\ny\n$$\n```",
+      "spans": []
+    },
+    {
+      "name": "indented code",
+      "markdown": "    $x$\n    $$",
+      "spans": []
+    },
+    {
+      "name": "link text math, URL dollars",
+      "markdown": "[link $x$](https://example.com/$y$)",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x"
+        }
+      ]
+    },
+    {
+      "name": "dollar in URL only",
+      "markdown": "[a](https://example.com/?p=$5) costs $10",
+      "spans": []
+    },
+    {
+      "name": "closer search stops at a link destination",
+      "markdown": "[a $b](https://example.com/) c$",
+      "spans": []
+    },
+    {
+      "name": "autolink",
+      "markdown": "<https://example.com/$x$> and more",
+      "spans": []
+    },
+    {
+      "name": "HTML attribute",
+      "markdown": "a <span title=\"$x$\">y</span> b",
+      "spans": []
+    },
+    {
+      "name": "closer search stops at raw HTML",
+      "markdown": "a $x <b>bold</b> y$ b",
+      "spans": []
+    },
+    {
+      "name": "HTML comment",
+      "markdown": "<!-- $x$ -->",
+      "spans": []
+    },
+    {
+      "name": "inline HTML comment",
+      "markdown": "a <!-- $x$ --> b",
+      "spans": []
+    },
+    {
+      "name": "unsupported parens",
+      "markdown": "\\(x^2\\) and \\[y\\]",
+      "spans": []
+    },
+    {
+      "name": "callout",
+      "markdown": "> [!NOTE]\n> The ratio is $\\frac{a}{b}$.",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "\\frac{a}{b}"
+        }
+      ]
+    },
+    {
+      "name": "quote display",
+      "markdown": "> $$\n> E = mc^2\n> $$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "E = mc^2"
+        }
+      ]
+    },
+    {
+      "name": "callout display",
+      "markdown": "> [!TIP]\n> $$\n> x^2\n> $$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x^2"
+        }
+      ]
+    },
+    {
+      "name": "list inline",
+      "markdown": "- item $a^2$\n- other",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a^2"
+        }
+      ]
+    },
+    {
+      "name": "list display",
+      "markdown": "- $$\n  x^2\n  $$",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "x^2"
+        }
+      ]
+    },
+    {
+      "name": "list fence",
+      "markdown": "- ```math\n  y\n  ```",
+      "spans": [
+        {
+          "kind": "display",
+          "tex": "y"
+        }
+      ]
+    },
+    {
+      "name": "table cell math",
+      "markdown": "| f | v |\n| --- | --- |\n| $x^2$ | 1 |",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x^2"
+        }
+      ]
+    },
+    {
+      "name": "table cells never pair across a pipe",
+      "markdown": "| a | b |\n| --- | --- |\n| $x | y$ |",
+      "spans": []
+    },
+    {
+      "name": "footnote",
+      "markdown": "Text[^1].\n\n[^1]: Where $p < 0.05$.",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "p < 0.05"
+        }
+      ]
+    },
+    {
+      "name": "markers inside inline math",
+      "markdown": "$a<!--mica:c:tok001-->b<!--/mica:c:tok001-->$",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "a<!--mica:c:tok001-->b<!--/mica:c:tok001-->"
+        }
+      ]
+    },
+    {
+      "name": "a non-Mica comment stops the closer search",
+      "markdown": "$a<!-- note -->b$",
+      "spans": []
+    },
+    {
+      "name": "markers outside inline math",
+      "markdown": "start <!--mica:c:tok002-->$x$<!--/mica:c:tok002--> end",
+      "spans": [
+        {
+          "kind": "inline",
+          "tex": "x"
+        }
+      ]
+    }
+  ]
+}

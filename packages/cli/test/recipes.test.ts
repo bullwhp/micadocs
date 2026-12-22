@@ -75,17 +75,17 @@ describe("recipes", () => {
 
   it("refuses to keep approvals inside the tree", async () => {
     sb = sandbox({ "ops/Standup.md": STANDUP });
-    const r = await spawnCli(sb, ["recipes", "approve", "ops/Standup.md", "--actor", "Marta Silva"], "", { AQUAMARK_CONFIG_DIR: path.join(sb.root, "conf") });
+    const r = await spawnCli(sb, ["recipes", "approve", "ops/Standup.md", "--actor", "Marta Silva"], "", { MICADOCS_CONFIG_DIR: path.join(sb.root, "conf") });
     expect(r.code).toBe(1);
     expect(r.stderr).toContain("[config_in_tree]");
     expect(Object.keys(sb.files())).toEqual(["ops/Standup.md"]);
   });
 
   it("finds the config directory", () => {
-    expect(ops.configDir({ env: { AQUAMARK_CONFIG_DIR: "/x/conf" } })).toBe(path.resolve("/x/conf"));
-    expect(ops.configDir({ env: { XDG_CONFIG_HOME: "/x/xdg" }, platform: "linux" })).toBe(path.join("/x/xdg", "aquamark"));
-    expect(ops.configDir({ env: { APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, platform: "win32" })).toBe(path.join("C:\\Users\\a\\AppData\\Roaming", "aquamark"));
-    expect(ops.configDir({ env: {}, platform: "darwin", home: "/home/a" })).toBe(path.join("/home/a", ".config", "aquamark"));
-    expect(ops.CONFIG_DIR_VARIABLE).toBe("AQUAMARK_CONFIG_DIR");
+    expect(ops.configDir({ env: { MICADOCS_CONFIG_DIR: "/x/conf" } })).toBe(path.resolve("/x/conf"));
+    expect(ops.configDir({ env: { XDG_CONFIG_HOME: "/x/xdg" }, platform: "linux" })).toBe(path.join("/x/xdg", "micadocs"));
+    expect(ops.configDir({ env: { APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, platform: "win32" })).toBe(path.join("C:\\Users\\a\\AppData\\Roaming", "micadocs"));
+    expect(ops.configDir({ env: {}, platform: "darwin", home: "/home/a" })).toBe(path.join("/home/a", ".config", "micadocs"));
+    expect(ops.CONFIG_DIR_VARIABLE).toBe("MICADOCS_CONFIG_DIR");
   });
 });

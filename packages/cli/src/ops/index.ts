@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 /**
- * The operations behind the `aquamark` command, as a library:
- * `@aquamark/cli/ops`. The command line and the MCP server both call these.
+ * The operations behind the `micadocs` command, as a library:
+ * `@micadocs/cli/ops`. The command line and the MCP server both call these.
  *
  * Every operation is an async function taking a `Workspace` (the tree root
  * and its storage) and plain options, and returning a plain result object
  * that serializes to JSON as the command's `--json` output. Paths are
  * relative to the tree root, POSIX style.
  *
- * Failures are thrown as `AquaMarkError` with a stable `code`. A
+ * Failures are thrown as `MicaDocsError` with a stable `code`. A
  * `UsageError` (a subclass) means the call itself was wrong, such as a
  * missing actor; every other code is a refusal or a problem with the files.
  * Messages name files, counts and error classes, never document text,

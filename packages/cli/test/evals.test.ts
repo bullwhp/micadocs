@@ -25,20 +25,23 @@ function toolCommand(name: string, a: Record<string, unknown>, agent: string): s
     case "comments_list":
       return null;
     case "comment_reply":
-      return `aquamark comments reply ${q(a.doc)} --thread ${q(a.thread)} --body ${q(a.body)} ${actor}`;
+      return `micadocs comments reply ${q(a.doc)} --thread ${q(a.thread)} --body ${q(a.body)} ${actor}`;
     default:
       throw new Error(`no replay for tool ${name}`);
   }
 }
 
-const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-evals-")));
+const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-evals-")));
 afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
 
 describe("the learnability eval, replayed through the command", () => {
   it("passes every recorded task", () => {
     const shim = path.join(base, "bin");
     fs.mkdirSync(shim);
-    fs.writeFileSync(path.join(shim, "aquamark"), `#!/bin/sh\nexec ${q(process.execPath)} ${q(BIN)} "$@"\n`, { mode: 0o755 });
+    // The recordings were made under the command's earlier name, which the package still installs.
+    for (const name of ["micadocs", "aquamark"]) {
+      fs.writeFileSync(path.join(shim, name), `#!/bin/sh\nexec ${q(process.execPath)} ${q(BIN)} "$@"\n`, { mode: 0o755 });
+    }
     const runDir = path.join(base, "run");
     const started = new Date().toISOString().replace(/\.\d+Z$/, "Z");
     const tasks = fs.readdirSync(RECORDED).filter((t) => fs.existsSync(path.join(RECORDED, t, "meta.json")));
@@ -55,7 +58,7 @@ describe("the learnability eval, replayed through the command", () => {
         if (command === null) continue;
         execFileSync("/bin/sh", ["-c", command], {
           cwd: tree,
-          env: { PATH: `${shim}${path.delimiter}${process.env.PATH ?? ""}`, AQUAMARK_CONFIG_DIR: path.join(base, "config", task) },
+          env: { PATH: `${shim}${path.delimiter}${process.env.PATH ?? ""}`, MICADOCS_CONFIG_DIR: path.join(base, "config", task) },
           stdio: ["pipe", "pipe", "pipe"],
         });
       }

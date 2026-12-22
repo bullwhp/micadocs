@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** Expanding the paths a command was given into documents and folders. */
-import { AquaMarkError, threads } from "@aquamark/core";
+import { MicaDocsError, threads } from "@micadocs/core";
 import { UsageError, isUnsupportedDocument, joinPath, treePath, type Workspace } from "./workspace.js";
 
 /** What a list of paths covers. */
@@ -73,7 +73,7 @@ export async function walkPaths(ws: Workspace, paths: string[], options: WalkOpt
     const p = treePath(raw);
     if (await ws.store.isDirectory(p)) await visit(p);
     else if ((await ws.store.size(p)) !== null) addDoc(threads.normalizePath(p));
-    else throw new AquaMarkError("not_found", `${p || "the root"} does not exist`);
+    else throw new MicaDocsError("not_found", `${p || "the root"} does not exist`);
   }
   return { docs, folders };
 }

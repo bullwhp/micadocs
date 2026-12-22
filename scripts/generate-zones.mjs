@@ -21,7 +21,7 @@
  *
  * To move to a new release, update the pinned `tzdata` version in the root
  * package.json (or point this script at a newer source), run it, and commit
- * the data file with a changeset for @aquamark/core.
+ * the data file with a changeset for @micadocs/core.
  *
  * With --check, nothing is written: the script exits with status 1 when the
  * data file differs from what the source gives.

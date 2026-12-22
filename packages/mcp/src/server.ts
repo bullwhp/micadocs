@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The MCP server: the operations of `@aquamark/cli/ops` as tools, the
+ * The MCP server: the operations of `@micadocs/cli/ops` as tools, the
  * one-page agent spec as a resource, and a `review` prompt that carries it.
  *
  * Every path argument is relative to the tree root fixed when the server
@@ -16,8 +16,8 @@
  */
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { AquaMarkError, SPEC_VERSION, threads } from "@aquamark/core";
-import * as ops from "@aquamark/cli/ops";
+import { MicaDocsError, SPEC_VERSION, threads } from "@micadocs/core";
+import * as ops from "@micadocs/cli/ops";
 import { AGENT_SPEC, PACKAGE_VERSION, PROGRAM_NAME } from "./meta.generated.js";
 
 export { AGENT_SPEC, PACKAGE_VERSION, PROGRAM_NAME };
@@ -82,13 +82,13 @@ function dataResult(value: unknown): CallToolResult {
 }
 
 /**
- * A refusal or failure. `AquaMarkError` messages name files and counts, never
+ * A refusal or failure. `MicaDocsError` messages name files and counts, never
  * content (spec 12.6); any other error is reported by its class alone, since
  * its message may quote what it was parsing.
  */
 function errorResult(err: unknown): CallToolResult {
   let error: { code: string; message: string };
-  if (err instanceof AquaMarkError) error = { code: err.code, message: err.message };
+  if (err instanceof MicaDocsError) error = { code: err.code, message: err.message };
   else {
     const name = err instanceof Error ? err.name : "unknown";
     error = { code: "internal", message: `internal error (${name})` };
@@ -107,7 +107,7 @@ function errorResult(err: unknown): CallToolResult {
  */
 export function treeArg(p: string): string {
   if (p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:/.test(p)) {
-    throw new AquaMarkError("outside", "a path is outside the tree root");
+    throw new MicaDocsError("outside", "a path is outside the tree root");
   }
   return threads.normalizePath(p);
 }

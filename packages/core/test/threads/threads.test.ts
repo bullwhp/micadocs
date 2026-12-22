@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { AquaMarkError, type FileStore, type ThreadLine } from "../../src/index.js";
+import { MicaDocsError, type FileStore, type ThreadLine } from "../../src/index.js";
 import {
   CLAIM_TTL,
   LIMITS,
@@ -51,13 +51,13 @@ function spied(files: Record<string, string>): FileStore & { reads: string[] } {
   };
 }
 
-async function rejectsWith(p: Promise<unknown>, code: string): Promise<AquaMarkError> {
+async function rejectsWith(p: Promise<unknown>, code: string): Promise<MicaDocsError> {
   try {
     await p;
   } catch (err) {
-    expect(err).toBeInstanceOf(AquaMarkError);
-    expect((err as AquaMarkError).code).toBe(code);
-    return err as AquaMarkError;
+    expect(err).toBeInstanceOf(MicaDocsError);
+    expect((err as MicaDocsError).code).toBe(code);
+    return err as MicaDocsError;
   }
   throw new Error(`expected ${code}`);
 }

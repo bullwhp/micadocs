@@ -1,0 +1,48 @@
+{
+  "name": "@micadocs/render",
+  "version": "0.0.0",
+  "description": "Turns a Mica Markdown document into sanitized HTML: callouts, footnotes, tables, task boxes, math, recipe cards and placeholders for diagrams, with every link, image and raw tag checked.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
+    "directory": "packages/render"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@lezer/common": "1.5.7",
+    "@lezer/markdown": "1.7.2",
+    "@mdi/js": "7.4.47",
+    "@micadocs/core": "workspace:*",
+    "dompurify": "3.5.1",
+    "katex": "0.19.1"
+  },
+  "devDependencies": {
+    "@codemirror/state": "6.7.6",
+    "jsdom": "31.0.1"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

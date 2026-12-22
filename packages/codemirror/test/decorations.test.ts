@@ -3,7 +3,7 @@ import { Compartment, EditorState } from "@codemirror/state";
 import type { Decoration } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 import { decorationField } from "../src/decorations.js";
-import { aquamark, threadStatus, type ThreadStatus } from "../src/index.js";
+import { micadocs, threadStatus, type ThreadStatus } from "../src/index.js";
 import { T, U, c, close, del, ins, make, open } from "./helpers.js";
 
 interface Seen {
@@ -69,7 +69,7 @@ describe("decorations", () => {
   it("follow the host's status, and redraw when it is reconfigured", () => {
     const status = new Compartment();
     const answer = (value: ThreadStatus) => (token: string) => (token === T || token === U ? value : undefined);
-    const s = EditorState.create({ doc, extensions: [aquamark(), status.of(threadStatus.of(answer("open")))] });
+    const s = EditorState.create({ doc, extensions: [micadocs(), status.of(threadStatus.of(answer("open")))] });
     expect(seen(s).find((x) => x.cls.includes("anchor"))?.cls).toBe("am-anchor");
     const t = s.update({ effects: status.reconfigure(threadStatus.of(answer("resolved"))) }).state;
     expect(seen(t).find((x) => x.cls.includes("anchor"))?.cls).toBe("am-anchor-resolved");

@@ -1,8 +1,8 @@
 {
-  "name": "@aquamark/obsidian",
+  "name": "@micadocs/obsidian",
   "version": "0.1.0",
   "private": true,
-  "description": "Comments and suggested changes in AquaMark format for Obsidian notes.",
+  "description": "Comments and suggested changes in Mica Markdown format for Obsidian notes.",
   "license": "MIT",
   "scripts": {
     "build": "node esbuild.config.mjs",
@@ -10,11 +10,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@aquamark/codemirror": "workspace:*",
-    "@aquamark/core": "workspace:*"
+    "@micadocs/codemirror": "workspace:*",
+    "@micadocs/core": "workspace:*"
   },
   "devDependencies": {
-    "@aquamark/cli": "workspace:*",
+    "@micadocs/cli": "workspace:*",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "esbuild": "0.28.2",

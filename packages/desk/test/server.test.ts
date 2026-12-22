@@ -7,10 +7,11 @@
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
-import { readApprovals, openWorkspace } from "@aquamark/cli/ops";
+import { readApprovals, openWorkspace } from "@micadocs/cli/ops";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { folderProblem, main, parseArgs, startProblem, UsageError } from "../src/server/cli.js";
-import { startDesk } from "../src/server/server.js";
+import { HTML_POLICY, WORKER_POLICY } from "../src/app/trusted.js";
+import { APP_POLICY, startDesk } from "../src/server/server.js";
 import { openerFor } from "../src/server/open.js";
 import { httpStorage } from "../src/storage/http.js";
 import { fakeApp, running, tempDir, type Running } from "./server-helpers.js";
@@ -87,7 +88,7 @@ describe("the address and the secret", () => {
     open.push(other);
     const res = await fetch(other.desk.url, { redirect: "manual" });
     expect(res.status).toBe(403); // `running` consumed it; check the cookie it got instead.
-    expect(r.cookie.startsWith("aquamark_desk=")).toBe(true);
+    expect(r.cookie.startsWith("micadocs_desk=")).toBe(true);
     const fresh = await (await import("../src/server/server.js")).startDesk({ folder: r.folder, appDir: path.join(r.scratch, "app"), configDir: r.configDir });
     try {
       const ex = await fetch(fresh.url, { redirect: "manual" });
@@ -106,7 +107,7 @@ describe("the address and the secret", () => {
     expect((await fetch(`${r.desk.origin}/api/list?path=`)).status).toBe(401);
     expect((await fetch(`${r.desk.origin}/api/file?path=Doc.md`)).status).toBe(401);
     expect((await fetch(`${r.desk.origin}/`)).status).toBe(401);
-    expect((await fetch(`${r.desk.origin}/api/list?path=`, { headers: { cookie: "aquamark_desk=forged" } })).status).toBe(401);
+    expect((await fetch(`${r.desk.origin}/api/list?path=`, { headers: { cookie: "micadocs_desk=forged" } })).status).toBe(401);
   });
 });
 
@@ -143,18 +144,61 @@ describe("Host and Origin", () => {
   });
 });
 
+/** A policy as its directives: name to sources. */
+function directives(policy: string): Record<string, string> {
+  return Object.fromEntries(
+    policy.split(";").map((d) => {
+      const [name, ...sources] = d.trim().split(/\s+/);
+      return [name as string, sources.join(" ")];
+    }),
+  );
+}
+
+describe("the browser build's page", () => {
+  it("carries the server's policy, less the one directive a page cannot set for itself", async () => {
+    const html = await fs.readFile(new URL("../app/hosted/index.html", import.meta.url), "utf8");
+    const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
+    const { "frame-ancestors": _frames, ...served } = directives(APP_POLICY);
+    expect(directives(policy)).toEqual({ ...served, "manifest-src": "'self'" });
+  });
+});
+
 describe("responses", () => {
   it("send the app's policy, nosniff and no cross-origin headers", async () => {
     const r = await start({ "Doc.md": "x" });
     const page = await r.fetch("/");
     expect(page.status).toBe(200);
     const csp = page.headers.get("content-security-policy") ?? "";
-    expect(csp).toContain("default-src 'none'");
-    expect(csp).toContain("script-src 'self'");
-    expect(csp).not.toContain("unsafe-inline");
+    expect(csp).toBe(APP_POLICY);
+    // The whole policy, directive by directive: a change to any of them is a change to this test.
+    expect(directives(csp)).toEqual({
+      "default-src": "'none'",
+      "script-src": "'self'",
+      "style-src": "'self'",
+      "style-src-elem": "'self' 'unsafe-inline'",
+      "style-src-attr": "'unsafe-inline'",
+      "img-src": "'self' blob:",
+      "connect-src": "'self'",
+      "font-src": "'self'",
+      "base-uri": "'none'",
+      "form-action": "'none'",
+      "frame-ancestors": "'none'",
+      "object-src": "'none'",
+      "worker-src": "'self'",
+      "require-trusted-types-for": "'script'",
+      "trusted-types": "micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default",
+    });
+    // Inline style is the only thing allowed inline. No script is, nothing is evaluated, and no other origin is named.
     expect(csp).not.toContain("unsafe-eval");
-    expect(csp).toContain("frame-ancestors 'none'");
-    expect(csp).toContain("connect-src 'self'");
+    expect(csp).not.toContain("unsafe-hashes");
+    expect(csp).not.toMatch(/https?:|wss?:|\*|data:/);
+    for (const [name, sources] of Object.entries(directives(csp))) {
+      if (name !== "style-src-elem" && name !== "style-src-attr") expect(sources, name).not.toContain("unsafe-inline");
+    }
+    // The Trusted Types policies the page may create: the app's two, one for each package it draws with, the
+    // diagram library's sanitizer's, and the default rule. Each name may be used once.
+    expect(directives(csp)["trusted-types"]?.split(" ")).toEqual([HTML_POLICY, WORKER_POLICY, "micadocs-render", "micadocs-diagrams", "micadocs-editor", "dompurify", "default"]);
+    expect(csp).not.toContain("allow-duplicates");
     for (const res of [page, await r.fetch("/assets/app.js"), await r.fetch("/api/list?path="), await r.fetch("/nothing"), await fetch(`${r.desk.origin}/api/list?path=`)]) {
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
       expect(res.headers.get("content-security-policy")).toBeTruthy();
@@ -163,6 +207,20 @@ describe("responses", () => {
         expect(name.startsWith("cross-origin-"), name).toBe(false);
       }
     }
+  });
+
+  it("serve the app's fonts and worker as files of this origin, under the app's policy", async () => {
+    const r = await start();
+    const font = await r.fetch("/assets/math.woff2");
+    expect(font.status).toBe(200);
+    expect(font.headers.get("content-type")).toBe("font/woff2");
+    expect(font.headers.get("content-security-policy")).toBe(APP_POLICY);
+    // A worker is a script of the app like any other, so it runs under the same policy.
+    const script = await r.fetch("/assets/app.js");
+    expect(script.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(script.headers.get("content-security-policy")).toBe(APP_POLICY);
+    // A file of a type the server does not know is not served at all.
+    expect((await r.fetch("/assets/math.ttf")).status).toBe(404);
   });
 
   it("never serve a file from the folder as a page", async () => {
@@ -318,7 +376,7 @@ describe("the command", () => {
     } finally {
       spy.mockRestore();
     }
-    expect(written).toEqual([`aquamark-desk: there is no folder at ${path.join(dir, "Missing")}\n`]);
+    expect(written).toEqual([`micadocs-desk: there is no folder at ${path.join(dir, "Missing")}\n`]);
   });
 
   it("says when the port is taken, and how to choose another", async () => {

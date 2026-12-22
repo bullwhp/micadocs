@@ -1,0 +1,1043 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * The reading view's stylesheet: a document rendered as HTML inside an
+ * element with the class `mica-reading-view`.
+ *
+ * Colours, fonts and sizes come from the custom properties in tokens.css.
+ * Every rule but the context menu's is written under `.mica-reading-view`,
+ * so the sheet styles nothing outside a reading view.
+ */
+
+/*
+ * The reading measure is applied to each block (see the `> *` rule) and not to
+ * the container, so that a block could be given more width than the text without
+ * the container holding it back. The container is positioned for the comment tags
+ * laid over it. Its top padding is the whole gap above a document's title, since
+ * the first block's own top margin is dropped.
+ */
+.mica-reading-view {
+  --reading-measure: 672px;
+  position: relative;
+  padding: 16px 24px 96px;
+  color: var(--color-text);
+  font-family: var(--font-reading);
+  font-size: var(--text-base);
+  line-height: var(--line-height-reading);
+}
+
+/*
+ * The view can take focus so that a click marks it as the focused pane. It is not
+ * a keyboard stop, so there is no ring to show.
+ */
+.mica-reading-view:focus {
+  outline: none;
+}
+
+/*
+ * An image. The width limit matters most: a picture at its original size is often
+ * wider than the column, and would make the whole view scroll sideways.
+ */
+.mica-reading-view .markdown-image {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1rem 0;
+  border-radius: 4px;
+}
+
+/*
+ * A diagram drawn from its fence. The `<pre>` keeps the block's place and measure
+ * and loses the look of a code block. The diagram's own wrapper scrolls sideways
+ * when the drawing is wider than the column, so the toolbar, which is positioned
+ * on the `<pre>`, stays put.
+ */
+.mica-reading-view pre.diagram-block {
+  position: relative;
+  white-space: normal;
+}
+
+.mica-reading-view pre.diagram-block[data-diagram-state='rendered'] {
+  padding: 0;
+  background: none;
+  border-color: transparent;
+}
+
+.mica-reading-view pre.diagram-block[data-diagram-state='rendered'] > code {
+  display: none;
+}
+
+.mica-reading-view pre.diagram-block > code {
+  white-space: pre;
+  display: block;
+  overflow-x: auto;
+}
+
+/* `contain: paint` keeps every part of a drawing, whatever its own styles ask for, inside this element. */
+.mica-reading-view .diagram-view {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  contain: paint;
+  padding: 8px 0;
+  cursor: zoom-in;
+  font-family: var(--font-sans);
+}
+
+.mica-reading-view .diagram-view > svg {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.mica-reading-view .diagram-error {
+  margin-top: 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-danger);
+  white-space: normal;
+}
+
+/* The toolbar shown on hover, each button the size and look of the code block's copy button. */
+.mica-reading-view .diagram-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.mica-reading-view pre.diagram-block:hover > .diagram-actions,
+.mica-reading-view .diagram-actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .mica-reading-view .diagram-actions {
+    opacity: 0.8;
+  }
+}
+
+.mica-reading-view pre.diagram-block:not([data-diagram-state='rendered']) .diagram-action[data-needs-render] {
+  display: none;
+}
+
+.mica-reading-view .diagram-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.mica-reading-view .diagram-action:hover {
+  color: var(--color-text);
+}
+
+.mica-reading-view .diagram-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.mica-reading-view .diagram-action[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.mica-reading-view .diagram-action[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+.mica-reading-view .diagram-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.mica-reading-view .diagram-action:hover::after,
+.mica-reading-view .diagram-action:focus-visible::after {
+  opacity: 1;
+}
+
+/*
+ * The frame of an image that can be viewed full screen. It wraps the image
+ * tightly, so the button lands on the picture's own lower-right corner. It takes
+ * over the image's block margin, so adding the frame moves nothing on the page.
+ */
+.mica-reading-view .image-zoom-frame {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+
+.mica-reading-view .image-zoom-frame > .markdown-image {
+  margin: 0;
+}
+
+.mica-reading-view .image-zoom-frame[data-zoom-ready] > .markdown-image {
+  cursor: zoom-in;
+}
+
+/*
+ * Dark glass and not the page's surface: the button sits on a picture of any
+ * colour, so it brings its own contrast.
+ */
+.mica-reading-view .image-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(20, 20, 20, 0.62);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.mica-reading-view .image-zoom-frame[data-zoom-ready] > .image-zoom {
+  display: flex;
+}
+
+.mica-reading-view .image-zoom-frame:hover > .image-zoom,
+.mica-reading-view .image-zoom:focus-visible {
+  opacity: 1;
+}
+
+.mica-reading-view .image-zoom:hover {
+  background: rgba(20, 20, 20, 0.85);
+}
+
+.mica-reading-view .image-zoom:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* Where there is no hover, the button stays in view, quietly. */
+@media (hover: none) {
+  .mica-reading-view .image-zoom {
+    opacity: 0.8;
+  }
+}
+
+/* A stylesheet tooltip, above the button, since below it is the image's edge. */
+.mica-reading-view .image-zoom::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.mica-reading-view .image-zoom:hover::after,
+.mica-reading-view .image-zoom:focus-visible::after {
+  opacity: 1;
+}
+
+/* Every top-level block sits at the reading measure, centred in the view. */
+.mica-reading-view > * {
+  max-width: var(--reading-measure);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/*
+ * The document starts at the container's padding, not at a heading's margin on
+ * top of it. Only the top margin is set, so the centring above stands.
+ */
+.mica-reading-view > :first-child {
+  margin-top: 0;
+}
+
+/*
+ * The side margins are `auto` and not `0`, or this shorthand would undo the
+ * centring set by the `> *` rule. The same goes for the block rules below.
+ */
+.mica-reading-view h1,
+.mica-reading-view h2,
+.mica-reading-view h3,
+.mica-reading-view h4,
+.mica-reading-view h5,
+.mica-reading-view h6 {
+  font-weight: var(--weight-bold, 700);
+  line-height: 1.25;
+  margin: 1.4em auto 0.6em;
+}
+
+.mica-reading-view h1 {
+  font-size: 1.8rem;
+}
+
+.mica-reading-view p {
+  margin: 0 auto 1em;
+}
+
+.mica-reading-view code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background: var(--color-bg-subtle);
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+/*
+ * Sideways scrolling is on the `<code>` and not on the `<pre>`, so that the copy
+ * button, which is positioned on the block, stays with the block. Inside a
+ * scrolling `<pre>` it would slide away with the text and its tooltip would be
+ * clipped.
+ */
+.mica-reading-view pre {
+  position: relative;
+  background: var(--color-bg-subtle);
+  padding: 0.9em 1.1em;
+  border-radius: 8px;
+  overflow: visible;
+}
+
+.mica-reading-view pre code {
+  display: block;
+  background: none;
+  padding: 0;
+  overflow-x: auto;
+}
+
+/*
+ * The code block's copy button, in the block's top-right corner. Its background
+ * is opaque: it overlaps the block's first line when that line is long, and text
+ * showing through the button is worse than text hidden behind it.
+ */
+.mica-reading-view .code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.mica-reading-view .code-copy:hover,
+.mica-reading-view .code-copy:focus-visible,
+.mica-reading-view .code-copy[data-state='copied'],
+.mica-reading-view .code-copy[data-state='failed'] {
+  opacity: 1;
+}
+
+.mica-reading-view .code-copy:hover {
+  color: var(--color-text);
+}
+
+.mica-reading-view .code-copy:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.mica-reading-view .code-copy[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.mica-reading-view .code-copy[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+/* The button holds three glyphs, and `data-state` picks the one that shows. */
+.mica-reading-view .code-copy-glyph-done,
+.mica-reading-view .code-copy-glyph-fail,
+.mica-reading-view .code-copy[data-state='copied'] .code-copy-glyph-copy,
+.mica-reading-view .code-copy[data-state='failed'] .code-copy-glyph-copy {
+  display: none;
+}
+
+.mica-reading-view .code-copy[data-state='copied'] .code-copy-glyph-done,
+.mica-reading-view .code-copy[data-state='failed'] .code-copy-glyph-fail {
+  display: inline;
+}
+
+/* The tooltip, under the button and lined up with its right edge. */
+.mica-reading-view .code-copy::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.mica-reading-view .code-copy:hover::after,
+.mica-reading-view .code-copy:focus-visible::after {
+  opacity: 1;
+}
+
+/* The block's copy-link button: the same button, one place to the left. */
+.mica-reading-view .code-copy-link {
+  right: 42px;
+}
+
+/*
+ * A heading's copy-link button: a glyph after the heading's text, shown while the
+ * heading is hovered or the button has focus.
+ */
+.mica-reading-view .heading-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.mica-reading-view :is(h1, h2, h3, h4, h5, h6):hover .heading-link,
+.mica-reading-view .heading-link:focus-visible,
+.mica-reading-view .heading-link[data-state='copied'],
+.mica-reading-view .heading-link[data-state='failed'] {
+  opacity: 1;
+}
+
+.mica-reading-view .heading-link:hover {
+  color: var(--color-text);
+}
+
+.mica-reading-view .heading-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.mica-reading-view .heading-link[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.mica-reading-view .heading-link[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+.mica-reading-view .heading-link-glyph-done,
+.mica-reading-view .heading-link-glyph-fail,
+.mica-reading-view .heading-link[data-state='copied'] .heading-link-glyph-copy,
+.mica-reading-view .heading-link[data-state='failed'] .heading-link-glyph-copy {
+  display: none;
+}
+
+.mica-reading-view .heading-link[data-state='copied'] .heading-link-glyph-done,
+.mica-reading-view .heading-link[data-state='failed'] .heading-link-glyph-fail {
+  display: inline;
+}
+
+.mica-reading-view .heading-link::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  z-index: 1;
+}
+
+.mica-reading-view .heading-link:hover::after,
+.mica-reading-view .heading-link:focus-visible::after {
+  opacity: 1;
+}
+
+.mica-reading-view blockquote {
+  border-left: 3px solid var(--color-border-strong);
+  margin: 0 auto 1em;
+  padding-left: 1em;
+  color: var(--color-text-muted);
+}
+
+/*
+ * Callouts. The class is one of five fixed names, and each takes its colour from
+ * a token, so every theme draws its own.
+ */
+.mica-reading-view .md-alert {
+  --md-alert: var(--color-info);
+  border-left: 3px solid var(--md-alert);
+  background: color-mix(in srgb, var(--md-alert) 8%, transparent);
+  border-radius: 0 6px 6px 0;
+  padding: 0.5em 1em 0.6em;
+  color: var(--color-text);
+}
+
+.mica-reading-view .md-alert-tip {
+  --md-alert: var(--color-success);
+}
+
+.mica-reading-view .md-alert-important {
+  --md-alert: var(--color-primary);
+}
+
+.mica-reading-view .md-alert-warning {
+  --md-alert: var(--color-warning);
+}
+
+.mica-reading-view .md-alert-caution {
+  --md-alert: var(--color-danger);
+}
+
+.mica-reading-view .md-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0 0 0.25em;
+  font-weight: var(--weight-semibold);
+  color: var(--md-alert);
+}
+
+.mica-reading-view .md-alert-icon {
+  flex: none;
+}
+
+.mica-reading-view .md-alert > :last-child {
+  margin-bottom: 0;
+}
+
+/* Footnotes: a raised number in the text, and the list at the end. */
+.mica-reading-view .md-fn-ref {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.mica-reading-view .md-fn-ref a {
+  text-decoration: none;
+  padding: 0 0.1em;
+}
+
+.mica-reading-view .md-footnotes {
+  border-top: 1px solid var(--color-border);
+  margin: 2em auto 1em;
+  padding-top: 0.5em;
+  font-size: 0.9em;
+  color: var(--color-text-muted);
+}
+
+.mica-reading-view .md-footnotes-title {
+  font-weight: var(--weight-semibold);
+  margin: 0 0 0.4em;
+}
+
+.mica-reading-view .md-footnotes li p {
+  margin: 0 0 0.3em;
+}
+
+.mica-reading-view .md-fn-back {
+  text-decoration: none;
+}
+
+.mica-reading-view .md-fn-highlight {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border-radius: 3px;
+  transition: background 600ms ease;
+}
+
+/* Sections that fold (`<details>`). */
+.mica-reading-view details.md-details {
+  margin: 0 auto 1em;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 0.4em 0.9em;
+}
+
+.mica-reading-view details.md-details > summary {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  margin: 0 -0.9em;
+  padding: 0.1em 0.9em;
+}
+
+.mica-reading-view details.md-details[open] > summary {
+  margin-bottom: 0.5em;
+}
+
+.mica-reading-view ul,
+.mica-reading-view ol {
+  margin: 0 auto 1em;
+  padding-left: 1.6em;
+}
+
+.mica-reading-view table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 auto 1.4em;
+}
+
+/*
+ * Tables sit in the text column like any other block. The renderer wraps each one
+ * in `.md-table-scroll`, which takes the reading measure, so the table's left
+ * edge is the text's. The table fits the column first, as wide as its content
+ * wants with long cells wrapping, and scrolls inside the wrapper only once every
+ * column is at its minimum. A table whose delimiter row states column widths gets
+ * them from the renderer.
+ */
+.mica-reading-view .md-table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-bottom: 1.4em;
+}
+
+.mica-reading-view .md-table-scroll > table {
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+}
+
+/* Stated widths: each column's share of the text column. */
+.mica-reading-view .md-table-scroll > table.md-col-widths {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/*
+ * A page break: a labelled dashed rule on screen, and a real break on paper (see
+ * the print rules). The label is set here in the stylesheet and is never text
+ * from the document.
+ */
+.mica-reading-view .md-page-break {
+  height: 0;
+  margin: 2em auto;
+  border-top: 1px dashed var(--color-text-muted);
+  text-align: center;
+  line-height: 0;
+}
+
+.mica-reading-view .md-page-break::after {
+  content: 'Page break';
+  padding: 0 0.6em;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.72em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mica-reading-view .md-html-hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 1em auto;
+}
+
+.mica-reading-view th,
+.mica-reading-view td {
+  border: 1px solid var(--color-border);
+  padding: 0.5em 0.8em;
+  text-align: left;
+  vertical-align: top;
+  max-width: 33em;
+  min-width: 5em;
+  overflow-wrap: break-word;
+}
+
+.mica-reading-view table.md-col-widths th,
+.mica-reading-view table.md-col-widths td {
+  max-width: none;
+  min-width: 0;
+}
+
+/* The alignment a table's delimiter row states. */
+.mica-reading-view th.align-center,
+.mica-reading-view td.align-center {
+  text-align: center;
+}
+
+.mica-reading-view th.align-right,
+.mica-reading-view td.align-right {
+  text-align: right;
+}
+
+.mica-reading-view th {
+  background: var(--color-bg-subtle);
+  font-weight: var(--weight-bold, 700);
+}
+
+.mica-reading-view a {
+  color: var(--color-primary);
+}
+
+/*
+ * A link to another document, drawn as an outlined chip. It is a real link, so
+ * the rule for `a` above already gives it its colour.
+ */
+.mica-reading-view a.doc-chip-reading {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  border: 1px solid var(--color-primary-muted);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.mica-reading-view a.doc-chip-reading:hover {
+  background: var(--color-primary-soft);
+}
+
+/*
+ * A link whose target could not be found: muted and dotted. It is not a link
+ * element, and prints and copies as its text.
+ */
+.mica-reading-view span.link-unresolved {
+  color: var(--color-text-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+/*
+ * A link whose target is still being looked up: muted and dotted like a broken
+ * one, but with a soft pulse and the progress cursor. A click on it is kept until
+ * the target is known, and shows a small spinner meanwhile.
+ */
+.mica-reading-view a.link-pending {
+  color: var(--color-text-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: progress;
+  animation: link-pending-pulse 1.6s ease-in-out infinite;
+}
+
+.mica-reading-view a.link-pending--clicked::after {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.3em;
+  vertical-align: -0.05em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: link-pending-spin 0.8s linear infinite;
+}
+
+@keyframes link-pending-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes link-pending-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mica-reading-view a.link-pending,
+  .mica-reading-view a.link-pending--clicked::after {
+    animation: none;
+  }
+}
+
+/*
+ * A chip whose `#section` is not in its target document. It still opens the
+ * document, at its top.
+ */
+.mica-reading-view a.doc-chip-reading.section-unknown {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  color: var(--color-text-muted);
+}
+
+/*
+ * A pulse on the heading or code block a section link led to, so the reader sees
+ * where they landed.
+ */
+@keyframes section-reading-flash-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.mica-reading-view .section-reading-flash {
+  animation: section-reading-flash-pulse 1.6s ease-out;
+}
+
+/* Comments and suggestions, in `--color-brand-fixed` like the editor's. */
+.mica-reading-view .comment-anchor-edge {
+  display: inline;
+}
+
+.mica-reading-view mark.comment-anchor-reading {
+  background: color-mix(in srgb, var(--color-brand-fixed) 14%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.mica-reading-view.comments-hidden mark.comment-anchor-reading,
+.mica-reading-view.comments-hidden .comment-point-reading {
+  background: transparent;
+  border: none;
+}
+
+.mica-reading-view .comment-anchor-reading--active {
+  background: color-mix(in srgb, var(--color-brand-fixed) 28%, transparent);
+  border-top: 1px solid var(--color-brand-fixed);
+  border-bottom: 1px solid var(--color-brand-fixed);
+}
+
+.mica-reading-view .comment-point-reading {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--color-brand-fixed);
+  cursor: pointer;
+}
+
+.mica-reading-view ins.suggest-ins-reading,
+.mica-reading-view del.suggest-del-reading {
+  color: var(--color-brand-fixed);
+  border-top: 1px solid var(--color-brand-fixed);
+  border-bottom: 1px solid var(--color-brand-fixed);
+}
+
+.mica-reading-view ins.suggest-ins-reading {
+  text-decoration: underline;
+}
+
+.mica-reading-view del.suggest-del-reading {
+  text-decoration: line-through;
+}
+
+@keyframes comment-anchor-reading-flash-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--color-brand-fixed) 50%, transparent);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--color-brand-fixed) 14%, transparent);
+  }
+}
+
+.mica-reading-view .comment-anchor-reading-flash {
+  animation: comment-anchor-reading-flash-pulse 1.6s ease-out;
+}
+
+/*
+ * The margin tags that stand for comments while the comments are folded away.
+ * They are laid over the view at its end, so they scroll with the text, each just
+ * right of the centred column.
+ */
+.mica-reading-view .reading-comment-tags {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.mica-reading-view .reading-comment-tag {
+  position: absolute;
+  left: min(calc(50% + var(--reading-measure) / 2 + 8px), calc(100% - 32px));
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/*
+ * A recipe block is drawn as a card inside its `<pre>`. The block's code stays in
+ * the page, hidden, for the clipboard and for showing the source.
+ */
+.mica-reading-view pre.recipe-block {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: normal;
+}
+
+.mica-reading-view pre.recipe-block > code {
+  display: none;
+}
+
+.mica-reading-view pre.recipe-block.recipe-block--source > code {
+  display: block;
+  margin-top: 8px;
+  white-space: pre;
+}
+
+.mica-reading-view .reading-recipe-extra {
+  display: block;
+  margin-top: 6px;
+}
+
+/* Printing the page. */
+@media print {
+  .mica-reading-view {
+    padding: 0;
+  }
+
+  /* A recipe is for the screen only: print leaves out every recipe block, card and code alike. */
+  .mica-reading-view pre[data-recipe] {
+    display: none !important;
+  }
+
+  .mica-reading-view a.link-pending {
+    animation: none;
+  }
+
+  .mica-reading-view a.link-pending--clicked::after {
+    display: none;
+  }
+
+  /*
+   * Anything wider than the sheet makes a browser shrink the whole document to
+   * fit, so wide content is made to wrap.
+   */
+  .mica-reading-view,
+  .mica-reading-view > * {
+    max-width: none;
+  }
+
+  .mica-reading-view .md-table-scroll {
+    overflow: visible;
+  }
+
+  .mica-reading-view .md-page-break {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .mica-reading-view .md-page-break::after {
+    content: none;
+  }
+
+  .mica-reading-view .md-table-scroll > table {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mica-reading-view th,
+  .mica-reading-view td {
+    overflow-wrap: anywhere;
+  }
+
+  .mica-reading-view pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Buttons are for the screen. On paper each would be a grey square over the content. */
+  .mica-reading-view .code-copy,
+  .mica-reading-view .heading-link,
+  .mica-reading-view .image-zoom,
+  .mica-reading-view .diagram-actions {
+    display: none;
+  }
+}
+
+/*
+ * The reading view's context menu. The shared menu styles (`mica-doc-menu`) size
+ * it and lay it out; only its place and its surface are set here.
+ */
+.mica-context-menu {
+  position: fixed;
+  z-index: 100;
+  background: var(--color-bg) !important;
+  border-color: var(--color-border) !important;
+}
+
+.mica-context-menu button {
+  color: var(--color-text);
+}
+
+.mica-context-menu button:hover {
+  background: var(--color-bg-subtle);
+}
+
+.mica-context-menu-divider {
+  background: var(--color-border);
+}
+
+/* A task box the reader may tick. */
+.mica-reading-view input[type="checkbox"][data-md-task]:not(:disabled) {
+  cursor: pointer;
+}

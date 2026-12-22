@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { recipes, type Recipe } from "@aquamark/core";
+import { recipes, type Recipe } from "@micadocs/core";
 import { describe, expect, it } from "vitest";
 import { isWarning, problemWords, runCheck } from "../src/app/problems.js";
 import { listWords, outcomeWords, powersWords, reasonWords, scheduleWords } from "../src/app/recipe-words.js";

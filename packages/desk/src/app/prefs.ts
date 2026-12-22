@@ -6,7 +6,7 @@
  */
 
 const memory = new Map<string, string>();
-const PREFIX = "aquamark-desk:";
+const PREFIX = "micadocs-desk:";
 
 function area(): globalThis.Storage | null {
   try {

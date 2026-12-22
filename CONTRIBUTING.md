@@ -1,7 +1,7 @@
-# Contributing to AquaMark
+# Contributing to Mica Docs
 
-Thank you for helping. AquaMark is a small format with a few reference tools,
-and it stays small by being careful about what goes in.
+Thank you for helping. Mica Docs is the Mica Markdown format and a few tools
+built on it. The format stays small by being careful about what goes in.
 
 ## Setup
 
@@ -25,7 +25,14 @@ reference implementation and writes a report under `conformance/reports`.
 - `packages/core/src/<module>/`: one folder per part of the format. Public
   function signatures and the shared types in `src/types.ts` are a contract:
   change one in its own small pull request that updates every user of it.
-- `packages/cli`, `packages/mcp`: the tools, built only on `@aquamark/core`.
+- `packages/cli`, `packages/mcp`: the command, built only on
+  `@micadocs/core`, and the MCP server, built on the command's operations.
+- `packages/codemirror`: the light editor extension for markers.
+- `packages/render`, `packages/diagrams`, `packages/editor`: the renderer, the
+  drawings and the live-preview editor. Their sanitizers, policies and fixed
+  settings are security controls: a change to one comes with the tests that
+  pin it.
+- `packages/desk`: the app, assembled from the packages above.
 - `conformance/`: cases and the runner. Never change an expectation to make
   code pass. A case an implementation cannot pass goes in that
   implementation's `xfail.json` with a one-line reason.
@@ -38,7 +45,9 @@ should have a conformance case.
 
 ## Changesets
 
-A change that affects a published package needs a changeset:
+No package is on a registry yet. A change that affects a package that is
+meant to be published, one whose `package.json` is not marked `private`,
+needs a changeset:
 
 ```sh
 pnpm changeset
@@ -78,8 +87,9 @@ This repository is public, including its full history. Before you push:
 - Use only invented people, companies and products in examples, fixtures and
   tests.
 - Do not name other products, formats or services, except names the spec
-  itself uses (fence info strings, the base syntax) and the package names of
-  dependencies.
+  itself uses (fence info strings, the base syntax), the package names of
+  dependencies, and the integrations listed in `INTEGRATIONS.md`, each only
+  where `scripts/check-names.mjs` allows. Mica is this project's own name.
 - Never log document content. Errors and logs report file names, line counts
   and error classes, never document text, comment bodies or names.
 - Write commit messages and pull request descriptions yourself, in plain

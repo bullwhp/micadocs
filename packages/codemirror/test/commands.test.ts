@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-import { markers } from "@aquamark/core";
+import { markers } from "@micadocs/core";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import {
   acceptSuggestion,
   addComment,
   addSuggestion,
-  aquamark,
+  micadocs,
   isRefusal,
   newThreadToken,
   rejectSuggestion,
@@ -31,7 +31,7 @@ describe("addComment", () => {
   });
 
   it("takes the token from the facet when none is given", () => {
-    const s = EditorState.create({ doc: "abc", extensions: [aquamark(), newThreadToken.of(() => U)] });
+    const s = EditorState.create({ doc: "abc", extensions: [micadocs(), newThreadToken.of(() => U)] });
     const r = addComment(s, { from: 1, to: 2 });
     expect(text(apply(s, r))).toBe(`a${c(U, "b")}c`);
   });
@@ -71,7 +71,7 @@ describe("addComment", () => {
 
   it("keeps CR LF line breaks when the state uses them", () => {
     const doc = "One\r\nTwo three\r\nFour";
-    const s = EditorState.create({ doc, extensions: [aquamark(), EditorState.lineSeparator.of("\r\n")] });
+    const s = EditorState.create({ doc, extensions: [micadocs(), EditorState.lineSeparator.of("\r\n")] });
     // "three" is at string offset 9, editor position 8.
     const r = addComment(s, { from: 8, to: 13 }, T);
     const next = apply(s, r);

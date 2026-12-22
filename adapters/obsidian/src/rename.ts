@@ -11,7 +11,7 @@
  * when that folder already has one with the same key. When more than one
  * sidecar qualifies, nothing is changed and a person must choose.
  */
-import { threads, type FileStore } from "@aquamark/core";
+import { threads, type FileStore } from "@micadocs/core";
 
 /** What following a rename did: core's `threads.FollowOutcome`. */
 export type RenameOutcome = threads.FollowOutcome;

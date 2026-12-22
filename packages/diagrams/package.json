@@ -1,0 +1,73 @@
+{
+  "name": "@micadocs/diagrams",
+  "version": "0.0.0",
+  "description": "Draws the diagram, chart and wireframe code fences of a Mica Markdown document as sanitized SVG, with no framework.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
+    "directory": "packages/diagrams"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./registry": {
+      "types": "./dist/registry.d.ts",
+      "default": "./dist/registry.js"
+    },
+    "./document": {
+      "types": "./dist/document.d.ts",
+      "default": "./dist/document.js"
+    },
+    "./chart-worker": {
+      "types": "./dist/chart-worker.d.ts",
+      "default": "./dist/chart-worker.js"
+    },
+    "./diagram-frame": {
+      "types": "./dist/diagram-frame.d.ts",
+      "default": "./dist/diagram-frame.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "@lezer/common": "1.5.7",
+    "@lezer/markdown": "1.7.2",
+    "@micadocs/core": "workspace:*",
+    "@wirelith/core": "0.1.1",
+    "dompurify": "3.5.1",
+    "mermaid": "12.4.1",
+    "vega": "6.4.0",
+    "vega-interpreter": "2.3.2",
+    "vega-lite": "6.5.0"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "playwright-core": "1.65.1",
+    "vite": "8.3.8"
+  },
+  "sideEffects": [
+    "./dist/chart-worker.js",
+    "./dist/chart-worker-canvas.js",
+    "./dist/diagram-frame.js"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

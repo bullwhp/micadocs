@@ -5,18 +5,36 @@
  * through core's review functions and the open document's version check;
  * nothing here knows which storage backend is in use.
  */
-import { markers, recipes, type FileStore, type FoldedComment, type Recipe, type RecipeBlock, type review } from "@aquamark/core";
+import { markers, recipes, type FileStore, type FoldedComment, type Recipe, type RecipeBlock, type review } from "@micadocs/core";
 import type { RecipeStateData } from "../shared/recipe-state.js";
 import { fileStore } from "../storage/file-store.js";
 import { App } from "./app.js";
+import type { EditorOptions } from "./editor.js";
 import { ask, prompt } from "./dialogs.js";
 import { h, replace } from "./dom.js";
 import { isWarning, problemWords, runCheck, type CheckResult } from "./problems.js";
 import { outcomeWords, powersWords, reasonWords, scheduleWords, whenWords } from "./recipe-words.js";
 import { actions, drawnStatus, loadThreads, refusalText, type ActionContext, type ThreadView, type ThreadsState } from "./review.js";
+import { TypedRecords, type RoundResult } from "./typed-records.js";
 
-/** The command that starts the local app, for messages in the hosted app. */
-export const LOCAL_COMMAND = "npx --yes @aquamark/desk";
+/**
+ * The command that starts the local app, for messages in the browser build.
+ * It is the one that works today: from a checkout of the repository, once
+ * it is installed and built.
+ */
+export const LOCAL_COMMAND = "node packages/desk/bin/micadocs-desk path/to/folder";
+/** What has to be done in the checkout before `LOCAL_COMMAND` works. */
+export const LOCAL_COMMAND_NEEDS = "pnpm install && pnpm build";
+
+/**
+ * What is said while suggesting when a change is refused for what it would do to a table. The reason is the
+ * same for the table's own menu, handles and keys as for an edit typed across cells, so the words are true of both.
+ */
+const SUGGESTING_TABLE =
+  'While suggesting, nothing is changed that reaches past one table cell: a suggestion can only change the text inside a cell. So a table\'s rows and columns cannot be added, removed, moved, aligned or resized, and an edit cannot run from one cell into another. Turn off "Suggest as you type" to change the table itself.';
+
+/** What a review action answers on a file the app may not change. */
+const READ_ONLY = "This file is open read-only: the app changes only Markdown documents, so nothing was written.";
 
 type Tab = "threads" | "problems" | "recipe";
 type Filter = "open" | "resolved" | "all";
@@ -42,6 +60,17 @@ export class ReviewApp extends App {
   private checkRun = 0;
   private recipeState: RecipeStateData | null = null;
   private recipeError: string | null = null;
+  /** True while suggest mode is on: what the person types becomes a suggestion. */
+  private suggesting = false;
+  /** The suggestions typed into documents, and their records: see `TypedRecords`. */
+  private readonly typed: TypedRecords;
+  /**
+   * Shown for as long as a typed suggestion's record has failed to be
+   * written and is still waiting. It is a notice of its own, drawn from
+   * what `typed` says, so no other message and no change of document takes
+   * it away, and it cannot be dismissed.
+   */
+  private readonly recordsNotice = h("div", { class: "banner records-notice", role: "alert", hidden: true });
 
   readonly panels = {
     tabs: h("div", { class: "side-tabs", role: "tablist", "aria-label": "Review panels" }),
@@ -50,6 +79,7 @@ export class ReviewApp extends App {
     recipe: h("section", { class: "panel", id: "panel-recipe", role: "tabpanel", "aria-labelledby": "tab-recipe", hidden: true }),
     commentButton: h("button", { type: "button", disabled: true, title: "Comment on the selection (Ctrl+Alt+M)" }, "Comment"),
     suggestButton: h("button", { type: "button", disabled: true, title: "Suggest a change to the selection" }, "Suggest"),
+    suggestMode: h("button", { type: "button", disabled: true, "aria-pressed": "false", title: "While this is on, what you type in the document becomes a suggestion" }, "Suggest as you type"),
   };
 
   private tabButtons: Record<Tab, HTMLButtonElement> = {
@@ -61,6 +91,10 @@ export class ReviewApp extends App {
   constructor(...args: ConstructorParameters<typeof App>) {
     super(...args);
     this.store = fileStore(this.host.storage);
+    this.typed = new TypedRecords(this.store, () => {
+      const name = this.personName();
+      return name ? { name } : null;
+    });
   }
 
   override async start(): Promise<void> {
@@ -82,11 +116,14 @@ export class ReviewApp extends App {
     replace(p.tabs, ...order.map((t) => this.tabButtons[t]));
     replace(this.els.side, p.tabs, p.threads, p.problems, p.recipe);
     this.showTab("threads");
-    replace(this.els.tools, p.commentButton, p.suggestButton);
+    replace(this.els.tools, p.commentButton, p.suggestButton, p.suggestMode);
+    this.els.banner.after(this.recordsNotice);
     p.commentButton.addEventListener("click", () => void this.comment());
     p.suggestButton.addEventListener("click", () => void this.suggest());
+    p.suggestMode.addEventListener("click", () => this.setSuggesting(!this.suggesting));
     document.addEventListener("keydown", (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === "m" && this.doc) {
+      // Inside the editor the review layer hears the same keys first and asks for the comment itself.
+      if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === "m" && this.doc && !ev.defaultPrevented) {
         ev.preventDefault();
         void this.comment();
       }
@@ -112,8 +149,11 @@ export class ReviewApp extends App {
   // -------------------------------------------------------------------------
 
   protected override async documentLoaded(): Promise<void> {
-    this.panels.commentButton.disabled = false;
-    this.panels.suggestButton.disabled = false;
+    // A read-only file takes no marker, so it takes no new comment or suggestion.
+    this.panels.commentButton.disabled = this.readOnly;
+    this.panels.suggestButton.disabled = this.readOnly;
+    this.panels.suggestMode.disabled = this.readOnly;
+    this.editor?.setSuggesting(this.suggesting);
     this.selected = null;
     await this.refreshThreads();
     this.scheduleCheck(0);
@@ -123,6 +163,8 @@ export class ReviewApp extends App {
   }
 
   protected override async afterSave(): Promise<void> {
+    // A save is how a typed suggestion reaches a file, so every remembered document is looked at.
+    await this.recordTyped(true);
     await this.refreshThreads();
     this.scheduleCheck();
     if (this.tab === "recipe") await this.refreshRecipe();
@@ -146,6 +188,79 @@ export class ReviewApp extends App {
   protected override threadStatus(token: string): "open" | "resolved" | "accepted" | "rejected" | undefined {
     const v = this.threadsState?.threads.find((t) => t.token === token);
     return v ? drawnStatus(v) : undefined;
+  }
+
+  protected override reviewHost(): NonNullable<EditorOptions["review"]> {
+    return {
+      isOwnThread: (token) => this.isOwnThread(token),
+      requestComment: () => void this.comment(),
+      canComment: () => this.doc !== null && !this.readOnly,
+      onSuggested: (token) => {
+        if (this.doc) this.typed.note(this.doc.path, token);
+      },
+      onRefused: (reason) => this.say(reason === "table_structure" ? SUGGESTING_TABLE : refusalText({ code: reason })),
+    };
+  }
+
+  /**
+   * Whether a thread is the person's own, which in suggest mode decides
+   * whether they may edit inside a suggestion. Names are not verified, so
+   * this goes by what the files say: the name the thread was started under
+   * is the person's name. A thread with no line yet, such as a suggestion
+   * typed a moment ago, is theirs.
+   */
+  private isOwnThread(token: string): boolean {
+    const thread = this.threadsState?.threads.find((t) => t.token === token)?.thread;
+    const startedBy = thread?.anchor?.actor.name ?? thread?.comments[0]?.actor.name;
+    return startedBy === undefined || startedBy === this.personName();
+  }
+
+  /** Turn suggest mode on or off. */
+  setSuggesting(on: boolean): void {
+    this.suggesting = on;
+    this.panels.suggestMode.setAttribute("aria-pressed", on ? "true" : "false");
+    this.editor?.setSuggesting(on);
+    this.say(on ? "Suggesting: what you type in the document becomes a suggestion." : "Editing: what you type changes the document.");
+  }
+
+  /**
+   * Write the records of typed suggestions that can be written: after a
+   * save for every remembered document, otherwise for those with a
+   * suggestion waiting. Then show, or stop showing, that a record has
+   * failed. True when a record was written for the open document.
+   */
+  private async recordTyped(afterSave: boolean): Promise<boolean> {
+    let result: RoundResult = { wrote: [], recovered: false };
+    try {
+      result = await this.typed.round(afterSave);
+    } catch {
+      // A round keeps its own account of what failed; nothing is lost by this.
+    }
+    const failure = this.typed.failure();
+    // The notice is an alert: whatever is written into it may be read out. So it is written only when what it
+    // says changes, and a failure that is still the same at the next check is not announced again.
+    const text = failure
+      ? `Your text is saved, but the record of what you suggested in ${failure.path} could not be written. ${refusalText(failure.reason)} Until it is, the suggestion is in the document with no name beside it. The app tries again every few seconds while this folder stays open.`
+      : "";
+    if (text !== this.recordsNotice.textContent) {
+      this.recordsNotice.hidden = text === "";
+      replace(this.recordsNotice, text === "" ? null : h("p", {}, text));
+    }
+    if (result.recovered && failure === null) this.say("The record of what you suggested is written now.");
+    return this.doc !== null && result.wrote.includes(this.doc.path);
+  }
+
+  /**
+   * The check that runs every few seconds. Records that are waiting are
+   * tried first, whatever state the open document is in: a file that
+   * changed on disk under unsaved text holds up the rest of the check, and
+   * must not hold up the records of this or of any other document.
+   */
+  override async poll(): Promise<void> {
+    if (document.visibilityState !== "hidden" && !this.busy && this.typed.waiting()) {
+      if (await this.recordTyped(false)) await this.refreshThreads();
+    }
+    await super.poll();
   }
 
   protected override async pollExtra(): Promise<void> {
@@ -309,12 +424,10 @@ export class ReviewApp extends App {
 
   private showInText(token: string): void {
     if (!this.editor) return;
-    const seg = markers.scan(this.editor.text()).segments.find((s) => s.token === token);
-    if (!seg) {
+    if (!this.editor.showThread(token)) {
       this.say("That thread's place is not in the text as it is now.");
       return;
     }
-    this.editor.select(seg.innerStart, seg.innerEnd);
     this.editor.view.focus();
   }
 
@@ -328,6 +441,10 @@ export class ReviewApp extends App {
    */
   private async act(done: string, run: (ctx: ActionContext) => Promise<review.WriteResult>): Promise<boolean> {
     if (!this.doc || !this.editor || this.busy) return false;
+    if (this.readOnly) {
+      this.showBanner(READ_ONLY);
+      return false;
+    }
     if (this.threadsState?.ambiguous) {
       this.showBanner(refusalText({ code: "ambiguous_sidecar" }));
       return false;
@@ -375,6 +492,10 @@ export class ReviewApp extends App {
 
   async comment(): Promise<boolean> {
     if (!this.editor || !this.doc) return false;
+    if (this.readOnly) {
+      this.showBanner(READ_ONLY);
+      return false;
+    }
     const range = this.editor.selection();
     const planned = this.planned();
     const body = await prompt({
@@ -390,6 +511,10 @@ export class ReviewApp extends App {
 
   async suggest(): Promise<boolean> {
     if (!this.editor || !this.doc) return false;
+    if (this.readOnly) {
+      this.showBanner(READ_ONLY);
+      return false;
+    }
     const range = this.editor.selection();
     const planned = this.planned();
     const selected = markers.strip(this.editor.text().slice(range.start, range.end));
@@ -454,6 +579,14 @@ export class ReviewApp extends App {
   // -------------------------------------------------------------------------
   // Problems
   // -------------------------------------------------------------------------
+
+  /** Stop as the app does, and drop a check that is waiting or still running, so none draws afterwards. */
+  override stop(): void {
+    if (this.checkTimer) clearTimeout(this.checkTimer);
+    this.checkTimer = null;
+    this.checkRun++;
+    super.stop();
+  }
 
   private scheduleCheck(delay = 400): void {
     if (this.checkTimer) clearTimeout(this.checkTimer);
@@ -594,7 +727,7 @@ export class ReviewApp extends App {
           "div",
           { class: "notice" },
           h("p", {}, "Here the recipe is shown read-only, and whether it is approved is not known. An approval has to be kept outside this folder, where a runner on your computer can trust it; a browser has nowhere outside the folder to keep one."),
-          h("p", {}, "To approve it, open this folder with the local app: ", h("code", {}, LOCAL_COMMAND)),
+          h("p", {}, "To approve it, open this folder with the local app. In a checkout of the project, after ", h("code", {}, LOCAL_COMMAND_NEEDS), ": ", h("code", {}, LOCAL_COMMAND)),
         ),
       );
       return out;

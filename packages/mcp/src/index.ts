@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 /**
- * The `aquamark-mcp` program: serve the tools over stdio for one tree root.
+ * The `micadocs-mcp` program: serve the tools over stdio for one tree root.
  *
- *   aquamark-mcp [--root <dir>]     serve; the root defaults to the current directory
- *   aquamark-mcp --version          package version and format version
- *   aquamark-mcp --help
+ *   micadocs-mcp [--root <dir>]     serve; the root defaults to the current directory
+ *   micadocs-mcp --version          package version and format version
+ *   micadocs-mcp --help
  *
  * While serving, standard output carries protocol messages only. Diagnostics
  * go to standard error and never include document text, comment bodies or
@@ -14,8 +14,8 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { AquaMarkError, SPEC_VERSION } from "@aquamark/core";
-import { configDir, openWorkspace, type Workspace } from "@aquamark/cli/ops";
+import { MicaDocsError, SPEC_VERSION } from "@micadocs/core";
+import { configDir, openWorkspace, type Workspace } from "@micadocs/cli/ops";
 import { createServer, PACKAGE_VERSION, PROGRAM_NAME, whenIdle } from "./server.js";
 
 const SELF = `${PROGRAM_NAME}-mcp`;
@@ -60,7 +60,7 @@ async function main(argv: string[]): Promise<number> {
   try {
     workspace = await openWorkspace(path.resolve(values.root ?? "."), { configDir: configDir({ env: process.env }) });
   } catch (err) {
-    diag(err instanceof AquaMarkError ? `${err.message} [${err.code}]` : "cannot open the tree root");
+    diag(err instanceof MicaDocsError ? `${err.message} [${err.code}]` : "cannot open the tree root");
     return 2;
   }
 

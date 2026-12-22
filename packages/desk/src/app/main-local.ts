@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 /**
- * The local app, served by `aquamark-desk` on this machine. Files are read
+ * The local app, served by `micadocs-desk` on this machine. Files are read
  * and written through the server, which stays inside the folder; the name
  * is kept in the command's configuration directory.
  */
 import { httpStorage } from "../storage/http.js";
+import { assets } from "./assets.js";
 import type { RecipeStateData } from "../shared/recipe-state.js";
 import { ReviewApp } from "./review-app.js";
 import { h, replace } from "./dom.js";
 import type { Host } from "./host.js";
+import { setupPage } from "./page.js";
 import "./styles.css";
 
 async function getJson<T>(route: string, init?: RequestInit): Promise<T> {
@@ -37,9 +39,10 @@ export async function localHost(): Promise<Host> {
 
 const root = document.getElementById("app");
 if (root) {
+  setupPage(assets);
   localHost()
     .then((host) => new ReviewApp(host, root).start())
     .catch(() => {
-      replace(root, h("main", { class: "start" }, h("h1", {}, "AquaMark review"), h("p", {}, "The local server could not be reached. Start the command again and open the address it prints.")));
+      replace(root, h("main", { class: "start" }, h("h1", {}, "Mica Docs review"), h("p", {}, "The local server could not be reached. Start the command again and open the address it prints.")));
     });
 }

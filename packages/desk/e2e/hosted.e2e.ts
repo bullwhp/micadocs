@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The hosted build, as built (run `pnpm build` first), served as static
+ * The browser build, as built (run `pnpm build` first), served as static
  * files: the first screen, then a whole review on the sample folder in the
  * browser's own storage, with no request to another origin and no policy
  * violation.
@@ -8,7 +8,7 @@
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { closeBrowser, watchedPage, type Watched } from "./browser.js";
+import { closeBrowser, expectMicaLink, watchedPage, type Watched } from "./browser.js";
 import { serveFolder, type Served } from "./serve.js";
 
 const hostedDir = fileURLToPath(new URL("../dist/hosted", import.meta.url));
@@ -32,29 +32,66 @@ afterAll(async () => {
   await served?.close();
 });
 
-describe("the hosted build", () => {
+describe("the browser build", () => {
   it("is static, with relative paths, and enforces its policy and trusted types from the page itself", async () => {
     const html = await fs.readFile(`${hostedDir}/index.html`, "utf8");
     const policy = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? "";
-    expect(policy).toContain("default-src 'none'");
-    expect(policy).toContain("script-src 'self'");
-    expect(policy).toContain("require-trusted-types-for 'script'");
-    expect(policy).not.toMatch(/unsafe-inline|unsafe-eval|https?:/);
+    const directives = Object.fromEntries(
+      policy.split(";").map((d) => {
+        const [name, ...sources] = d.trim().split(/\s+/);
+        return [name as string, sources.join(" ")];
+      }),
+    );
+    expect(directives["default-src"]).toBe("'none'");
+    expect(directives["script-src"]).toBe("'self'");
+    expect(directives["worker-src"]).toBe("'self'");
+    expect(directives["require-trusted-types-for"]).toBe("'script'");
+    expect(directives["trusted-types"]).toBe("micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default");
+    // Inline style is the only thing allowed inline; nothing is evaluated and no other origin is named.
+    expect(policy).not.toMatch(/unsafe-eval|unsafe-hashes|https?:|\*/);
+    for (const [name, sources] of Object.entries(directives)) {
+      if (name !== "style-src-elem" && name !== "style-src-attr") expect(sources, name).not.toContain("unsafe-inline");
+    }
     const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1] as string);
     expect(refs.length).toBeGreaterThan(0);
     for (const r of refs) expect(r.startsWith("./")).toBe(true);
     expect(html).not.toMatch(/<script>|serviceWorker/);
     const assets = await fs.readdir(`${hostedDir}/assets`);
     for (const a of assets.filter((n) => n.endsWith(".js"))) {
-      expect(await fs.readFile(`${hostedDir}/assets/${a}`, "utf8")).not.toContain("serviceWorker");
+      expect(await fs.readFile(`${hostedDir}/assets/${a}`, "utf8"), a).not.toContain("navigator.serviceWorker");
     }
+    // The chart worker, the content style sheet and the math fonts are files of the build, and fonts come in one format.
+    expect(assets.filter((n) => /^chart-worker-.*\.js$/.test(n)).length).toBe(1);
+    expect(assets.filter((n) => /^content-.*\.css$/.test(n)).length).toBe(1);
+    expect(assets.filter((n) => n.endsWith(".woff2")).length).toBeGreaterThan(0);
+    expect(assets.filter((n) => /\.(woff|ttf|otf|eot)$/.test(n))).toEqual([]);
   });
 
   it("says on the first screen that files stay on the computer, and offers a folder and the sample", async () => {
     await w.page.goto(`${served.origin}/index.html`);
+    // The licence line ahead of the doctype is a comment, and the page is still read in standards mode.
+    expect(await w.page.evaluate(() => document.compatMode)).toBe("CSS1Compat");
     await w.page.getByText("Your files stay on your computer: the browser opens them directly, and nothing is uploaded.").waitFor();
     await w.page.getByRole("button", { name: "Try the sample" }).waitFor();
     expect(await w.page.getByRole("button", { name: "Open a folder" }).count()).toBe(1);
+  });
+
+  it("offers one plain link to hosted Mica while no document is open, and asks that site for nothing", async () => {
+    // A folder with no document opened yet: the sample's storage, empty of anything the first screen would open.
+    await w.page.evaluate(async () => {
+      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("micadocs-sample", { create: true });
+      const file = await dir.getFileHandle("Notes.md", { create: true });
+      const out = await file.createWritable();
+      await out.write("# Notes\n");
+      await out.close();
+    });
+    await w.page.getByRole("button", { name: "Try the sample" }).click();
+    await w.page.locator("dialog[open]").getByRole("button", { name: "Continue with my copy" }).click();
+    await w.page.getByRole("button", { name: "Notes", exact: true }).waitFor();
+    await w.page.locator(".banner-close").click();
+    await expectMicaLink(w);
+    await w.page.getByRole("button", { name: "Close folder" }).click();
+    await w.page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry("micadocs-sample", { recursive: true }));
   });
 
   it("copies the sample into the browser's storage and opens it", async () => {

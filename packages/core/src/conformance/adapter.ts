@@ -7,7 +7,7 @@
  *
  * Errors are reported by class only, never with document text.
  */
-import { NotImplementedError, AquaMarkError } from "../types.js";
+import { NotImplementedError, MicaDocsError } from "../types.js";
 import { UNSUPPORTED, type CaseInput, type Handler } from "./protocol.js";
 import { handle as markers } from "../markers/conformance.js";
 import { handle as placement } from "../placement/conformance.js";
@@ -46,7 +46,7 @@ export async function answer(raw: string): Promise<unknown> {
     return await handler(input);
   } catch (err) {
     if (err instanceof NotImplementedError) return UNSUPPORTED;
-    if (err instanceof AquaMarkError) return { error: err.code };
+    if (err instanceof MicaDocsError) return { error: err.code };
     return { error: err instanceof Error ? err.name : "unknown" };
   }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { markers, threads } from "@aquamark/core";
+import { markers, threads } from "@micadocs/core";
 import { describe, expect, it } from "vitest";
 import { actions, drawnStatus, loadThreads, refusalText, type ActionContext } from "../src/app/review.js";
 import { OpenDocument } from "../src/app/session.js";

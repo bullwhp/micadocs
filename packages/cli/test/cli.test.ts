@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { SPEC_VERSION } from "@aquamark/core";
+import { SPEC_VERSION } from "@micadocs/core";
 import { REPO, run, sandbox, spawnCli, type Sandbox } from "./helpers.js";
 
 let sb: Sandbox;

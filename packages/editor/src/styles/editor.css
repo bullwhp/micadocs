@@ -1,0 +1,1749 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * The editor's stylesheet: the live preview's classes, the editor's own
+ * widgets, and the parts of the editing surface that must follow the page's
+ * theme.
+ *
+ * Colours, fonts and sizes come from the custom properties in tokens.css.
+ * Dark rules apply under an element with `data-theme="dark"`. Nothing here
+ * is scoped to a component, so the sheet is loaded once for a page.
+ */
+
+/*
+ * Layout for the elements a host mounts the editor in: a box that fills its
+ * parent, and a surface the editor fills.
+ */
+.markdown-editor {
+  min-height: 0;
+  height: 100%;
+}
+
+.markdown-editor-surface {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.markdown-editor-surface .cm-editor {
+  height: 100%;
+}
+
+/*
+ * The editing surface.
+ *
+ * The font, size and line spacing of the document's text are not set in this
+ * file. `micaEditor` sets them in the editor's own theme, from
+ * `--font-editing`, `--text-base` and `--line-height-editing`, and an editor
+ * put together without `micaEditor` sets them in a theme of its own.
+ *
+ * The editor's base theme gives the gutter light colours whatever the page's
+ * theme is, with selectors of two classes. `!important` lets these one-class
+ * rules win over them.
+ */
+.cm-gutters {
+  background: var(--color-surface) !important;
+  color: color-mix(in srgb, var(--color-text) 50%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent) !important;
+}
+
+.cm-activeLineGutter {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent) !important;
+  color: var(--color-text) !important;
+}
+
+/*
+ * The caret on a dark page. The base theme draws it black, which cannot be seen
+ * on a dark surface. `caret-color` would not help: the caret is an element whose
+ * left border is the visible line. So the border takes the text colour, 2px wide,
+ * with a margin that keeps it centred on the insertion point. A light page keeps
+ * the base theme's caret.
+ */
+[data-theme='dark'] .cm-cursor,
+[data-theme='dark'] .cm-cursor-primary {
+  border-left-color: var(--color-text) !important;
+  border-left-width: 2px !important;
+  margin-left: -1px !important;
+}
+
+/*
+ * The line that holds the caret, on a dark page. The base theme's pale blue
+ * becomes a bright band over a dark surface, and since a paragraph is one wrapped
+ * line the whole paragraph lit up. A faint tint of the text colour keeps the cue.
+ * It is painted above the selection, so it stays this faint for a selection to
+ * show through.
+ */
+[data-theme='dark'] .cm-activeLine {
+  background-color: color-mix(in srgb, var(--color-text) 4%, transparent) !important;
+}
+
+/*
+ * The selection on a dark page, where the base theme's near-white would hide
+ * near-white text: a neutral tint when the editor is not focused, and an accent
+ * tint when it is. The focused selector has the same shape as the base theme's,
+ * so it wins while the editor is focused.
+ */
+[data-theme='dark'] .cm-selectionBackground {
+  background: color-mix(in srgb, var(--color-text) 12%, transparent) !important;
+}
+
+[data-theme='dark'] .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent) !important;
+}
+
+/*
+ * The live preview.
+ *
+ * Syntax that is shown raw while the selection is on it.
+ */
+.cm-live-mark {
+  opacity: 0.55;
+}
+
+/*
+ * Headings. The padding is `!important` because the base theme sets a line's
+ * padding with a more specific selector.
+ */
+.cm-live-h1,
+.cm-live-h2,
+.cm-live-h3,
+.cm-live-h4,
+.cm-live-h5,
+.cm-live-h6 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  padding-top: calc(0.8 * var(--line-height-editing) * 1rem) !important;
+}
+
+/*
+ * A heading on the document's first line starts at the content's own padding.
+ * This is only ever line one: lines scrolled out of view are drawn as gaps, so a
+ * heading at the top of the viewport is not a first child and keeps the height
+ * that was measured for it.
+ */
+.cm-content > .cm-line:first-child:is(.cm-live-h1, .cm-live-h2, .cm-live-h3, .cm-live-h4, .cm-live-h5, .cm-live-h6) {
+  padding-top: 0 !important;
+}
+
+.cm-live-h1 {
+  font-size: var(--text-2xl);
+}
+
+.cm-live-h2 {
+  font-size: var(--text-xl);
+}
+
+.cm-live-h3 {
+  font-size: var(--text-lg);
+}
+
+.cm-live-h4,
+.cm-live-h5,
+.cm-live-h6 {
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+}
+
+/*
+ * The default highlight style underlines headings. That is undone here and not
+ * with a second highlight style, which would switch off the default style's other
+ * colours, code colours included. A link or struck-through text inside a heading
+ * keeps its line.
+ */
+.cm-live-h1 span:not(.cm-live-link):not(.cm-live-strike),
+.cm-live-h2 span:not(.cm-live-link):not(.cm-live-strike),
+.cm-live-h3 span:not(.cm-live-link):not(.cm-live-strike),
+.cm-live-h4 span:not(.cm-live-link):not(.cm-live-strike),
+.cm-live-h5 span:not(.cm-live-link):not(.cm-live-strike),
+.cm-live-h6 span:not(.cm-live-link):not(.cm-live-strike) {
+  text-decoration: none;
+}
+
+.cm-live-strong {
+  font-weight: var(--weight-bold);
+}
+
+.cm-live-em {
+  font-style: italic;
+}
+
+.cm-live-strike {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.cm-live-code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  color: var(--color-code);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+}
+
+.cm-live-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  cursor: pointer;
+}
+
+.cm-live-link:hover {
+  text-decoration-color: var(--color-primary);
+}
+
+/*
+ * A bare address gets a colour from the default highlight style, on a span inside
+ * the link's own, where it would beat the link colour. Only the colour is set
+ * here, so the heading rule above is not affected. A document chip paints its own
+ * parts.
+ */
+.cm-live-link:not(.cm-doc-chip) span {
+  color: var(--color-primary);
+}
+
+/* A link to another document, drawn as an outlined chip. */
+.cm-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.05em 0.55em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+  color: var(--color-primary);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  font-size: 0.9em;
+  vertical-align: middle;
+}
+
+.cm-doc-chip:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.cm-doc-chip-icon {
+  display: inline-flex;
+  flex: none;
+  opacity: 0.75;
+}
+
+/* A pulse on the section a link in the document just scrolled to. */
+@keyframes cm-live-flash-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.cm-live-flash {
+  border-radius: 3px;
+  animation: cm-live-flash-pulse 1.6s ease-out;
+}
+
+/* A link whose target could not be found: muted and dotted. */
+.cm-link-unresolved {
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+/* A chip whose `#section` is not in its target document. */
+.cm-doc-chip.cm-section-unknown .cm-doc-chip-label {
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+/*
+ * Comments and suggestions. They use `--color-brand-fixed`, which stays the same
+ * whatever accent a page sets, so review marks look alike everywhere.
+ */
+.cm-anchor-marker {
+  display: inline;
+}
+
+.cm-suggest-ins,
+.cm-suggest-del {
+  color: var(--color-brand-fixed);
+  border-top: 1px solid var(--color-brand-fixed);
+  border-bottom: 1px solid var(--color-brand-fixed);
+}
+
+.cm-suggest-ins {
+  text-decoration: underline;
+}
+
+.cm-suggest-del {
+  text-decoration: line-through;
+}
+
+.cm-suggest-own {
+  opacity: 0.85;
+}
+
+.cm-comment-anchor {
+  background: color-mix(in srgb, var(--color-brand-fixed) 14%, transparent);
+  cursor: pointer;
+}
+
+.cm-comment-anchor-active {
+  background: color-mix(in srgb, var(--color-brand-fixed) 28%, transparent);
+  border-top: 1px solid var(--color-brand-fixed);
+  border-bottom: 1px solid var(--color-brand-fixed);
+}
+
+.cm-comment-point {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--color-brand-fixed);
+  cursor: pointer;
+}
+
+/* A pulse on the marked text a reader was just taken to. */
+@keyframes cm-comment-anchor-flash-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--color-brand-fixed) 50%, transparent);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--color-brand-fixed) 14%, transparent);
+  }
+}
+
+.cm-comment-anchor-flash {
+  animation: cm-comment-anchor-flash-pulse 1.6s ease-out;
+}
+
+/*
+ * The margin tags that stand for comments while the comments are folded away. The
+ * layer they sit in ignores the pointer; the tags are buttons and do not.
+ */
+.cm-comment-tags {
+  pointer-events: none;
+}
+
+.cm-comment-tag {
+  position: absolute;
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.cm-comment-tag:hover {
+  transform: scale(1.08);
+}
+
+/*
+ * The completion list. Its base theme is fixed light colours and a monospace
+ * font. These rules give it the page's surface, text and accent, which follow the
+ * theme.
+ */
+.cm-tooltip.cm-tooltip-autocomplete {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  max-height: 280px;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 6px 12px;
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-text);
+}
+
+.cm-tooltip-autocomplete .cm-completionLabel {
+  font-weight: 500;
+}
+
+.cm-tooltip-autocomplete .cm-completionDetail {
+  margin-left: 0.6em;
+  font-style: normal;
+  font-size: 0.85em;
+  color: color-mix(in srgb, var(--color-text) 62%, transparent);
+}
+
+/* Block quotes, list markers and task boxes. */
+.cm-live-quote {
+  border-left: 3px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+  padding-left: 0.75em;
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  font-style: italic;
+}
+
+.cm-live-quote-mark {
+  opacity: 0.4;
+}
+
+.cm-live-list-mark {
+  color: var(--color-primary);
+  font-weight: var(--weight-medium);
+}
+
+.cm-live-bullet {
+  color: var(--color-primary);
+  font-weight: var(--weight-medium);
+}
+
+[data-theme='dark'] .cm-live-list-mark,
+[data-theme='dark'] .cm-live-bullet {
+  color: var(--color-primary-strong);
+}
+
+.cm-live-task-mark {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.cm-live-task-checkbox {
+  margin: 0 0.4em 0 0;
+  cursor: pointer;
+}
+
+/* A task box in a table that cannot be edited. */
+.cm-live-task-checkbox:disabled {
+  cursor: default;
+}
+
+/*
+ * Callouts (`> [!NOTE]` and the four other types) sit on top of the quote's
+ * border and background. Each selector names both classes, so the order of the
+ * rules does not matter.
+ */
+.cm-live-quote.cm-live-callout {
+  font-style: normal;
+  border-radius: 0 6px 6px 0;
+  padding-top: 0.15em;
+  padding-bottom: 0.4em;
+}
+
+.cm-live-callout-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: var(--weight-semibold);
+  margin-bottom: 0.15em;
+}
+
+.cm-live-callout-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.cm-live-quote.cm-live-callout-note {
+  border-left-color: var(--color-info);
+  background: color-mix(in srgb, var(--color-info) 8%, transparent);
+}
+
+.cm-live-callout-note .cm-live-callout-header,
+.cm-live-callout-note .cm-live-callout-icon {
+  color: var(--color-info);
+}
+
+.cm-live-quote.cm-live-callout-tip {
+  border-left-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+}
+
+.cm-live-callout-tip .cm-live-callout-header,
+.cm-live-callout-tip .cm-live-callout-icon {
+  color: var(--color-success);
+}
+
+.cm-live-quote.cm-live-callout-important {
+  border-left-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.cm-live-callout-important .cm-live-callout-header,
+.cm-live-callout-important .cm-live-callout-icon {
+  color: var(--color-primary);
+}
+
+.cm-live-quote.cm-live-callout-warning {
+  border-left-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+}
+
+.cm-live-callout-warning .cm-live-callout-header,
+.cm-live-callout-warning .cm-live-callout-icon {
+  color: var(--color-warning);
+}
+
+.cm-live-quote.cm-live-callout-caution {
+  border-left-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+
+.cm-live-callout-caution .cm-live-callout-header,
+.cm-live-callout-caution .cm-live-callout-icon {
+  color: var(--color-danger);
+}
+
+/* Footnotes. The source stays as typed and is only styled. */
+.cm-live-footnote-ref {
+  color: var(--color-primary);
+  font-size: 0.85em;
+  vertical-align: 0.15em;
+}
+
+.cm-live-footnote-label {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* A table shown as its source. */
+.cm-live-table {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.cm-live-table-header {
+  font-weight: var(--weight-bold);
+}
+
+.cm-live-table-delimiter {
+  opacity: 0.4;
+}
+
+/*
+ * Tables.
+ *
+ * A table is drawn as a real table in a block widget, with the reading view's
+ * borders and padding so the two look alike. It fits the text column first, cells
+ * wrapping down to 5em a column, and only then scrolls sideways inside its
+ * wrapper.
+ *
+ * The space around it is padding and never margin. The editor measures a block
+ * widget by its own box, so a margin would put every line below the table that
+ * far from where vertical movement looks for it. The edge shadows further down
+ * are inset by the same amounts.
+ */
+.cm-table-widget {
+  position: relative;
+  padding: 0.4em 0 0.8em;
+}
+
+.cm-table-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+/*
+ * As wide as its content wants, and no wider than the text column, until every
+ * column is at its minimum. A table with stated column widths keeps them (see
+ * `.cm-table-sized`).
+ */
+.cm-table {
+  border-collapse: collapse;
+  width: max-content;
+  max-width: 100%;
+  font-size: 1em;
+  line-height: var(--line-height-editing, 1.6);
+}
+
+.cm-table th,
+.cm-table td {
+  border: 1px solid var(--color-border);
+  padding: 0.5em 0.8em;
+  text-align: left;
+  vertical-align: top;
+  max-width: 33em;
+  min-width: 5em;
+  overflow-wrap: break-word;
+  position: relative;
+  cursor: text;
+}
+
+.cm-table th {
+  background: var(--color-bg-subtle);
+  font-weight: var(--weight-bold, 700);
+}
+
+.cm-table .cm-table-align-center {
+  text-align: center;
+}
+
+.cm-table .cm-table-align-right {
+  text-align: right;
+}
+
+.cm-table .cm-table-cell-missing {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--color-border) 35%, transparent) 6px 7px);
+  cursor: default;
+}
+
+.cm-table a {
+  color: var(--color-primary);
+}
+
+.cm-table code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+/* The cell being edited: a ring, with no change to the layout. */
+.cm-table .cm-table-cell-active {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/*
+ * A cell is edited in a small editor of its own, which the outer editor's rules
+ * reach by descent. These undo the ones that would move or size it.
+ */
+.cm-table-cell-editor.cm-editor {
+  background: transparent;
+}
+
+.cm-table-cell-editor.cm-editor .cm-scroller {
+  overflow: visible;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.cm-table-cell-editor .cm-content {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 1lh;
+}
+
+.cm-table-cell-editor .cm-line {
+  padding: 0 !important;
+}
+
+.cm-table-cell-editor.cm-focused {
+  outline: none;
+}
+
+/* While a cell is edited the outer selection mirrors it, and is not painted across the widget. */
+.cm-table-cell-editing > .cm-scroller > .cm-selectionLayer {
+  display: none;
+}
+
+/* Shadows on whichever side has more table to scroll to. */
+.cm-table-widget::before,
+.cm-table-widget::after {
+  content: '';
+  position: absolute;
+  top: 0.4em;
+  bottom: 0.8em;
+  width: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  z-index: 1;
+}
+
+.cm-table-widget::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.12), transparent);
+}
+
+.cm-table-widget::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent);
+}
+
+.cm-table-widget.cm-table-more-right::after,
+.cm-table-widget.cm-table-more-left::before {
+  opacity: 1;
+}
+
+/*
+ * Text written straight under a table becomes rows of it. Those rows are shaded,
+ * with a note and a button that separates them. The note's top padding clears the
+ * add-row bar at the table's bottom edge.
+ */
+.cm-table tr.cm-table-row-stray > td {
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
+}
+
+.cm-table-stray-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: 26px;
+  font-size: 0.85em;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
+}
+
+.cm-table-stray-separate {
+  border: 1px solid color-mix(in srgb, var(--color-text) 24%, transparent);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font: inherit;
+  color: var(--color-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.cm-table-stray-separate:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+/* A whole table inside the selection. */
+.cm-table-widget.cm-table-selected .cm-table {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+/* A cell that holds a search match. */
+.cm-table .cm-table-cell-match {
+  box-shadow: inset 0 0 0 9999px rgba(245, 166, 35, 0.22);
+}
+
+/*
+ * A table whose delimiter row states column widths: fixed layout, with the widths
+ * set on its columns.
+ */
+.cm-table.cm-table-sized {
+  table-layout: fixed;
+  max-width: none;
+}
+
+.cm-table.cm-table-sized th,
+.cm-table.cm-table-sized td {
+  max-width: none;
+  min-width: 0;
+}
+
+/*
+ * The controls that appear on hover: a handle on the top border for a column, one
+ * on the left border for a row, an add-row bar under the table, an add-column bar
+ * past its right edge, and a menu button above its top-right corner. Script
+ * places them, outside the table's own layout.
+ */
+.cm-table-handle,
+.cm-table-add-row,
+.cm-table-add-col,
+.cm-table-more {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.cm-table-chrome-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.cm-table-widget.cm-table-hover .cm-table-handle,
+.cm-table-widget.cm-table-hover .cm-table-add-row,
+.cm-table-widget.cm-table-hover .cm-table-add-col,
+.cm-table-widget.cm-table-hover .cm-table-more,
+.cm-table-widget.cm-table-has-active .cm-table-handle,
+.cm-table-widget.cm-table-has-active .cm-table-more {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cm-table-widget.cm-table-readonly .cm-table-handle,
+.cm-table-widget.cm-table-readonly .cm-table-add-row,
+.cm-table-widget.cm-table-readonly .cm-table-add-col,
+.cm-table-widget.cm-table-readonly .cm-table-more,
+.cm-table-widget.cm-table-readonly .cm-table-edge-zone,
+.cm-table-widget .cm-table-handle[hidden],
+.cm-table-widget .cm-table-add-col[hidden],
+.cm-table-widget .cm-table-edge-zone[hidden] {
+  display: none;
+}
+
+/*
+ * The add-column bar and the resize strip outside the right edge can be pointed
+ * at while invisible. Pointing just past the table's right edge is what reveals
+ * the bar.
+ */
+.cm-table-widget .cm-table-add-col {
+  pointer-events: auto;
+}
+
+.cm-table-edge-zone {
+  position: absolute;
+  z-index: 3;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* A handle is a small pill centred on the border, inside a larger target. */
+.cm-table-handle {
+  width: 32px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.cm-table-handle-row {
+  width: 24px;
+  height: 32px;
+}
+
+.cm-table-handle::before {
+  content: '';
+  position: absolute;
+  inset: 7px 3px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cm-table-handle-row::before {
+  inset: 3px 7px;
+}
+
+.cm-table-handle .cm-table-chrome-icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+}
+
+.cm-table-handle-row .cm-table-chrome-icon {
+  transform: rotate(90deg);
+}
+
+.cm-table-handle:hover::before,
+.cm-table-handle:focus-visible::before {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.cm-table-handle:hover .cm-table-chrome-icon,
+.cm-table-handle:focus-visible .cm-table-chrome-icon {
+  opacity: 1;
+  color: var(--color-on-primary);
+}
+
+.cm-table-widget.cm-table-dragging,
+.cm-table-widget.cm-table-dragging * {
+  cursor: grabbing !important;
+}
+
+/* Add a row: a bar as wide as the table, under it. */
+.cm-table-add-row {
+  height: 20px;
+  margin-top: 3px;
+  border-radius: 4px;
+}
+
+.cm-table-add-row:hover {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+/* Add a column: a narrow bar as tall as the table, past the right edge's resize strip. */
+.cm-table-add-col {
+  border-radius: 4px;
+}
+
+.cm-table-add-col .cm-table-chrome-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.cm-table-add-col:hover {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+/* The table's menu button. */
+.cm-table-more {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+.cm-table-more:hover,
+.cm-table-more:focus-visible {
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+}
+
+/* A selected column or row. */
+.cm-table .cm-table-cell-selected {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+/*
+ * Resizing a column. The cursor is set on every descendant, or the cell under the
+ * pointer would show its text cursor. Rows are not resized: Markdown has nowhere
+ * to keep a row's height.
+ */
+.cm-table-widget.cm-table-resizing-hot,
+.cm-table-widget.cm-table-resizing-hot *,
+.cm-table-widget.cm-table-resizing,
+.cm-table-widget.cm-table-resizing * {
+  cursor: col-resize;
+}
+
+.cm-table-resize-line,
+.cm-table-drop-line {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--color-primary);
+}
+
+.cm-table-resize-line {
+  width: 3px;
+}
+
+.cm-table-resize-line[hidden],
+.cm-table-drop-line[hidden] {
+  display: none;
+}
+
+/* The handles' menus, fixed to the viewport. */
+.cm-table-chrome-menu {
+  position: fixed;
+  z-index: 2000;
+  min-width: 200px;
+}
+
+/* Where there is no hover, the add bars show while a cell is active. */
+@media (hover: none) {
+  .cm-table-widget.cm-table-has-active .cm-table-add-row,
+  .cm-table-widget.cm-table-has-active .cm-table-add-col {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/*
+ * Cells that are not being edited hold the reading view's comment and suggestion
+ * elements, painted like the editor's own.
+ */
+.cm-table mark.comment-anchor-reading {
+  background: color-mix(in srgb, var(--color-brand-fixed) 14%, transparent);
+  color: inherit;
+}
+
+.cm-table ins.suggest-ins-reading,
+.cm-table del.suggest-del-reading {
+  color: var(--color-brand-fixed);
+  border-top: 1px solid var(--color-brand-fixed);
+  border-bottom: 1px solid var(--color-brand-fixed);
+}
+
+.cm-table ins.suggest-ins-reading {
+  text-decoration: underline;
+}
+
+.cm-table .comment-point-reading {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--color-brand-fixed);
+}
+
+.cm-table .comment-anchor-edge {
+  display: inline;
+}
+
+/* Inline patterns: `==highlight==`, and `%%comment%%`, which is dimmed and never hidden. */
+.cm-live-highlight {
+  background: rgba(245, 166, 35, 0.35);
+  border-radius: 2px;
+  padding: 0 0.1em;
+}
+
+.cm-live-comment {
+  opacity: 0.5;
+  font-style: italic;
+}
+
+.cm-live-comment-mark {
+  opacity: 0.35;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+/* Math. */
+.cm-math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
+
+/* A block widget has no vertical margin. Its spacing is its own padding. */
+.cm-diagram-block.cm-math-block {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.cm-math-block .cm-math-view {
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  padding: 0.25em 0;
+}
+
+.cm-math-block[data-state='stale'] .cm-math-view {
+  opacity: 0.55;
+}
+
+.cm-math-pending {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  opacity: 0.6;
+  white-space: pre-wrap;
+}
+
+.cm-math-commented {
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  border-radius: 3px;
+}
+
+.cm-math-suggest {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/*
+ * Fenced code. Being positioned makes the opening line the containing block of
+ * the copy button; on the block's other lines it does no harm.
+ */
+.cm-live-codeblock {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  position: relative;
+}
+
+.cm-live-codeblock-mark {
+  opacity: 0.35;
+}
+
+.cm-live-codeblock-lang {
+  opacity: 0.5;
+  text-transform: uppercase;
+  font-size: 0.75em;
+  letter-spacing: var(--tracking-wide);
+}
+
+/*
+ * The code block's copy button. It is positioned absolutely, so it takes no room
+ * on the fence line. It has a z-index because every line of the block is
+ * positioned too, and a later line's background would otherwise paint over the
+ * tooltip that hangs below the button.
+ */
+.cm-code-copy {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.cm-code-copy:hover,
+.cm-code-copy:focus-visible,
+.cm-code-copy[data-state='copied'],
+.cm-code-copy[data-state='failed'] {
+  opacity: 1;
+}
+
+.cm-code-copy:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.cm-code-copy[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.cm-code-copy[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+/* The button holds three glyphs, and `data-state` picks the one that shows. */
+.cm-code-copy-glyph-done,
+.cm-code-copy-glyph-fail,
+.cm-code-copy[data-state='copied'] .cm-code-copy-glyph-copy,
+.cm-code-copy[data-state='failed'] .cm-code-copy-glyph-copy {
+  display: none;
+}
+
+.cm-code-copy[data-state='copied'] .cm-code-copy-glyph-done,
+.cm-code-copy[data-state='failed'] .cm-code-copy-glyph-fail {
+  display: inline;
+}
+
+/*
+ * The tooltip, under the button. It lines up with the button's right edge and is
+ * not centred: the button sits at the block's right edge, and a centred label
+ * would hang outside the content and be clipped.
+ */
+.cm-code-copy::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 92%, transparent);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.cm-code-copy:hover::after,
+.cm-code-copy:focus-visible::after {
+  opacity: 1;
+}
+
+/* The block's copy-link button: the same button, one place to the left. */
+.cm-code-copy-link {
+  right: 40px;
+}
+
+/*
+ * A heading's copy-link button: a glyph after the heading's text, shown while the
+ * line is hovered or the button has focus. Its glyphs and tooltip work as the
+ * copy button's do.
+ */
+.cm-heading-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.cm-line:hover > .cm-heading-link,
+.cm-heading-link:focus-visible,
+.cm-heading-link[data-state='copied'],
+.cm-heading-link[data-state='failed'] {
+  opacity: 1;
+}
+
+.cm-heading-link:hover {
+  color: var(--color-text);
+}
+
+.cm-heading-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.cm-heading-link[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.cm-heading-link[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+.cm-heading-link-glyph-done,
+.cm-heading-link-glyph-fail,
+.cm-heading-link[data-state='copied'] .cm-heading-link-glyph-copy,
+.cm-heading-link[data-state='failed'] .cm-heading-link-glyph-copy {
+  display: none;
+}
+
+.cm-heading-link[data-state='copied'] .cm-heading-link-glyph-done,
+.cm-heading-link[data-state='failed'] .cm-heading-link-glyph-fail {
+  display: inline;
+}
+
+.cm-heading-link::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 92%, transparent);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.cm-heading-link:hover::after,
+.cm-heading-link:focus-visible::after {
+  opacity: 1;
+}
+
+/* A thematic break. */
+.cm-live-hr {
+  display: block;
+  height: 1px;
+  margin: 0.75em 0;
+  background: color-mix(in srgb, var(--color-text) 15%, transparent);
+}
+
+/*
+ * `\pagebreak`: a labelled dashed rule. The widget's box carries the space as
+ * padding, and the rule is an element inside it.
+ */
+.cm-live-pagebreak {
+  padding: 1.1em 0;
+}
+
+.cm-live-pagebreak-rule {
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--color-text) 35%, transparent);
+  text-align: center;
+  line-height: 0;
+}
+
+.cm-live-pagebreak-rule > span {
+  padding: 0 0.6em;
+  background: var(--color-surface);
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  font-size: 0.72em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* An image. The width limit matters most: a picture is often wider than the text column. */
+.cm-live-image {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0.25em 0;
+  border-radius: 4px;
+}
+
+/* The alt text of an image that cannot be shown, in the image's place. */
+.cm-live-image-alt {
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  font-style: italic;
+}
+
+/*
+ * A diagram drawn from its fence. The drawing keeps its natural size and scrolls
+ * sideways inside the block. The toolbar sits on the block, so it does not scroll
+ * away.
+ */
+.cm-diagram-block {
+  position: relative;
+  margin: 0.25em 0 0.25em var(--diagram-indent, 0);
+  font-family: var(--font-sans);
+}
+
+/* The line a nested diagram opens on keeps its bullet or quote bar, without the code background. */
+.cm-live-codeblock.cm-diagram-marker-line {
+  background: none;
+}
+
+/*
+ * A diagram in a block quote keeps the quote's bar on the quote's edge. A list
+ * indent inside the quote goes inside the bar, as padding.
+ */
+.cm-diagram-block--quoted {
+  margin-left: 0;
+  border-left: 3px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+  padding-left: calc(0.75em + var(--diagram-indent, 0));
+}
+
+.cm-diagram-block--preview {
+  margin-top: 0.4em;
+  padding-top: 0.4em;
+  border-top: 1px dashed color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+
+/* `contain: paint` keeps every part of a drawing, whatever its own styles ask for, inside this element. */
+.cm-diagram-view {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  contain: paint;
+}
+
+.cm-diagram-view > svg {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.cm-diagram-block[data-state='stale'] .cm-diagram-view {
+  opacity: 0.55;
+}
+
+.cm-diagram-source {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.9em;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.cm-diagram-error {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-danger);
+}
+
+.cm-diagram-actions {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.cm-diagram-block:hover > .cm-diagram-actions,
+.cm-diagram-actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .cm-diagram-actions {
+    opacity: 0.8;
+  }
+}
+
+.cm-diagram-block:not([data-state='rendered']):not([data-state='stale']) .cm-diagram-action[data-needs-render] {
+  display: none;
+}
+
+.cm-diagram-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  cursor: pointer;
+}
+
+.cm-diagram-action:hover {
+  color: var(--color-text);
+}
+
+.cm-diagram-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.cm-diagram-action[data-state='copied'] {
+  color: var(--color-success);
+}
+
+.cm-diagram-action[data-state='failed'] {
+  color: var(--color-danger);
+}
+
+.cm-diagram-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 92%, transparent);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.cm-diagram-action:hover::after,
+.cm-diagram-action:focus-visible::after {
+  opacity: 1;
+}
+
+/*
+ * The frame of an image that can be viewed full screen. It wraps the image
+ * tightly, so its button sits on the picture's own lower-right corner, and it
+ * takes over the image's margin.
+ */
+.cm-image-zoom-frame {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.25em 0;
+}
+
+.cm-image-zoom-frame > .cm-live-image {
+  margin: 0;
+}
+
+/*
+ * Dark glass and not the page's surface: the button sits on a picture of any
+ * colour, so it brings its own contrast. It is hidden until the frame says the
+ * image has loaded, and then shows on hover.
+ */
+.cm-image-zoom {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(20, 20, 20, 0.62);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.cm-image-zoom-frame[data-zoom-ready] > .cm-image-zoom {
+  display: flex;
+}
+
+.cm-image-zoom-frame:hover > .cm-image-zoom,
+.cm-image-zoom:focus-visible {
+  opacity: 1;
+}
+
+.cm-image-zoom:hover {
+  background: rgba(20, 20, 20, 0.85);
+}
+
+.cm-image-zoom:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .cm-image-zoom {
+    opacity: 0.8;
+  }
+}
+
+/* Its tooltip goes above the button, since below it is the image's edge. */
+.cm-image-zoom::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 92%, transparent);
+  color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.cm-image-zoom:hover::after,
+.cm-image-zoom:focus-visible::after {
+  opacity: 1;
+}
+
+/* The link editor's tooltip. `!important` for the same reason as on the gutter. */
+.cm-live-link-tooltip {
+  background: var(--color-surface) !important;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent) !important;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  padding: 4px;
+}
+
+.cm-live-link-tooltip input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  min-width: 260px;
+  padding: 4px 6px;
+}
+
+/*
+ * The editor's own context menus: rows of an icon or a glyph, a label, and
+ * sometimes a shortcut hint or the mark of a submenu. They open over text a
+ * person is working in, so they are a little denser than an application menu.
+ * `!important` on the surface because the base theme paints a tooltip with a
+ * selector of two classes.
+ */
+.mica-doc-menu {
+  background: var(--color-surface) !important;
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent) !important;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+
+.mica-doc-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mica-doc-menu button:hover,
+.mica-doc-menu button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+.mica-doc-menu button.mica-doc-menu-destructive {
+  color: var(--color-danger);
+}
+
+.mica-doc-menu button.mica-doc-menu-destructive:hover {
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+}
+
+/* The column at the start of a row: an icon, or a short glyph such as B or H1. */
+.mica-doc-menu-lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  font-size: 12px;
+  font-weight: var(--weight-bold);
+  opacity: 0.85;
+}
+
+.mica-doc-menu-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.mica-doc-menu-label {
+  flex: 1 1 auto;
+}
+
+.mica-doc-menu-hint {
+  margin-inline-start: 16px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.mica-doc-menu-chevron {
+  width: 16px;
+  height: 16px;
+  margin-inline: 8px -4px;
+  fill: currentColor;
+  opacity: 0.7;
+}
+
+.mica-doc-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+/* A submenu is a panel inside the panel of the row that opened it. The code sets where it sits. */
+.mica-doc-submenu {
+  position: absolute;
+  z-index: 1;
+  min-width: 170px;
+}
+
+/*
+ * The search panel. The base theme sets its colours with more specific selectors
+ * too, hence `!important`.
+ */
+.cm-panels {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+}
+
+.cm-panels-top {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent) !important;
+}
+
+.cm-panel.cm-search {
+  padding: 10px 40px 10px 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.cm-panel.cm-search input,
+.cm-panel.cm-search button,
+.cm-panel.cm-search label {
+  margin: 3px 6px 3px 0;
+  vertical-align: middle;
+}
+
+.cm-panel.cm-search .cm-textfield {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: inherit;
+  outline: none;
+}
+
+.cm-panel.cm-search .cm-textfield:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.cm-panel.cm-search .cm-button {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.cm-panel.cm-search .cm-button:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-text) 24%, transparent);
+}
+
+.cm-panel.cm-search label {
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+  font-size: 12px;
+}
+
+.cm-panel.cm-search input[type='checkbox'] {
+  accent-color: var(--color-primary);
+}
+
+/* The panel's close button, as a quiet round target. */
+.cm-panel.cm-search [name='close'] {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cm-panel.cm-search [name='close']:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent) !important;
+  color: var(--color-text);
+}

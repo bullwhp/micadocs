@@ -5,13 +5,13 @@ throwaway test vault before a release, on desktop and, if you can, on mobile.
 Use invented names and text. To see `.mica/` folders, use the system's file
 manager or a terminal: the app does not list dot folders.
 
-1. Build the release folder (`pnpm --filter @aquamark/obsidian release`), copy
-   `dist/release/*` into `<test vault>/.obsidian/plugins/aquamark/`, and turn
+1. Build the release folder (`pnpm --filter @micadocs/obsidian release`), copy
+   `dist/release/*` into `<test vault>/.obsidian/plugins/micadocs/`, and turn
    the plugin on under Settings → Community plugins. It loads with no error
    notice.
 2. With **Your name** empty, run "Comment on selection" on some text: a notice
    asks you to set your name, and the note and its folder are unchanged. Set
-   **Your name** under Settings → AquaMark, close and reopen the settings: the
+   **Your name** under Settings → Mica Markdown, close and reopen the settings: the
    name is kept.
 3. Create `Plan.md` with a heading and two paragraphs. Select a few words of
    the second paragraph and run "Comment on selection" with a short comment.
@@ -71,7 +71,7 @@ manager or a terminal: the app does not list dot folders.
     moved, and both sidecar folders are unchanged.
 17. Second writer: with the note open and the panel visible, resolve a thread
     from outside the app (for example with
-    `aquamark comments resolve <note> --thread <token> --actor "..."` run from
+    `micadocs comments resolve <note> --thread <token> --actor "..."` run from
     the vault folder). Within a few seconds the panel shows it resolved and its
     highlight in the editor turns quieter. Then reply from the app: both lines
     are in the file, in order.

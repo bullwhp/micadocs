@@ -4,7 +4,7 @@
  * run ended, from the same approval and run records the command keeps, by
  * calling the command's own operations. The app never runs a recipe.
  */
-import { dueRecipes, openWorkspace, readRuns, recipeStatus, approveRecipe, type DueInfo, type RecipeInfo, type RunRecord } from "@aquamark/cli/ops";
+import { dueRecipes, openWorkspace, readRuns, recipeStatus, approveRecipe, type DueInfo, type RecipeInfo, type RunRecord } from "@micadocs/cli/ops";
 import { StorageError } from "../storage/types.js";
 import { isMarkdownName } from "../shared/policy.js";
 import type { NodeStorage } from "./node-storage.js";

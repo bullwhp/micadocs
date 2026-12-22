@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { threads } from "@aquamark/core";
+import { threads } from "@micadocs/core";
 import { authorLabel, threadsForPanel } from "../src/model";
 
 const C = "Vb7RwQe40mTz";

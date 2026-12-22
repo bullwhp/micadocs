@@ -2,7 +2,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
-  "linked": [["@aquamark/core", "@aquamark/cli", "@aquamark/mcp"]],
+  "linked": [["@micadocs/core", "@micadocs/cli", "@micadocs/mcp"]],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",

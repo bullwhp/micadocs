@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The commands write exactly what @aquamark/core writes. Every conformance
+ * The commands write exactly what @micadocs/core writes. Every conformance
  * case that writes markers (placement `write-comment` and `write-suggestion`)
  * and every markers case that accepts, rejects or removes a thread runs
  * through core directly and through the command applied to an editor state.
@@ -9,14 +9,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AquaMarkError, markers, placement } from "@aquamark/core";
+import { MicaDocsError, markers, placement } from "@micadocs/core";
 import { EditorState, type Extension } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import {
   acceptSuggestion,
   addComment,
   addSuggestion,
-  aquamark,
+  micadocs,
   isRefusal,
   rejectSuggestion,
   removeThread,
@@ -47,7 +47,7 @@ function load(area: string): Case[] {
 
 /** An editor state holding `doc` exactly: a document with CR LF line breaks keeps them. */
 function stateFor(doc: string): EditorState {
-  const ext: Extension[] = [aquamark()];
+  const ext: Extension[] = [micadocs()];
   if (doc.includes("\r\n")) ext.push(EditorState.lineSeparator.of("\r\n"));
   const state = EditorState.create({ doc, extensions: ext });
   return state;
@@ -59,7 +59,7 @@ function viaCore(fn: () => string | null): { text: string } | { refused: string 
     const text = fn();
     return text === null ? { refused: "nothing_to_change" } : { text };
   } catch (err) {
-    if (err instanceof AquaMarkError) return { refused: err.code };
+    if (err instanceof MicaDocsError) return { refused: err.code };
     throw err;
   }
 }

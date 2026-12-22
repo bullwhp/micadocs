@@ -16,7 +16,7 @@ import {
   shape,
   strip,
 } from "../../src/markers/index.js";
-import { AquaMarkError } from "../../src/types.js";
+import { MicaDocsError } from "../../src/types.js";
 
 const T = "Qw3rty_Uio";
 const U = "zx-CVbn9mL";
@@ -60,10 +60,10 @@ describe("tokens", () => {
   });
 
   it("refuses lengths outside 10 to 32 and short random sources", () => {
-    expect(() => mintToken(9)).toThrow(AquaMarkError);
-    expect(() => mintToken(33)).toThrow(AquaMarkError);
-    expect(() => mintToken(10.5)).toThrow(AquaMarkError);
-    expect(() => mintToken(10, () => new Uint8Array(3))).toThrow(AquaMarkError);
+    expect(() => mintToken(9)).toThrow(MicaDocsError);
+    expect(() => mintToken(33)).toThrow(MicaDocsError);
+    expect(() => mintToken(10.5)).toThrow(MicaDocsError);
+    expect(() => mintToken(10, () => new Uint8Array(3))).toThrow(MicaDocsError);
   });
 });
 
@@ -77,10 +77,10 @@ describe("marker text", () => {
   });
 
   it("refuses a bad token, kind or family", () => {
-    expect(() => openMarker("c", "bad")).toThrow(AquaMarkError);
-    expect(() => closeMarker("s", "has space!")).toThrow(AquaMarkError);
-    expect(() => openMarker("s" as never, T)).toThrow(AquaMarkError);
-    expect(() => closeMarker("s+" as never, T)).toThrow(AquaMarkError);
+    expect(() => openMarker("c", "bad")).toThrow(MicaDocsError);
+    expect(() => closeMarker("s", "has space!")).toThrow(MicaDocsError);
+    expect(() => openMarker("s" as never, T)).toThrow(MicaDocsError);
+    expect(() => closeMarker("s+" as never, T)).toThrow(MicaDocsError);
   });
 });
 

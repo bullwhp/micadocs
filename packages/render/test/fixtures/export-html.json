@@ -1,0 +1,166 @@
+{
+  "_comment": "The raw-HTML allowlist. `fragments`: after sanitizing, `elements` are the surviving elements in document order as [tag, {style}] and `text` is the visible text, white space collapsed. `styles`: what a style attribute keeps. `markdown`: a whole document, where `page_breaks` counts the page breaks it draws and `absent` must appear nowhere in what it shows. `details`: collapsible sections. An HTML block that is exactly a <details> start tag, optionally followed by one <summary>...</summary>, opens a section; a later sibling HTML block that is exactly </details> closes it, and the Markdown between them is drawn as its body. A block holding a whole <details>...</details> is one section too. Only the `open` attribute is honoured (by presence); every other attribute is dropped. With no <summary> the label is \"Details\". An opener with no closer, or a stray closer, falls back to the allowlist (tags dropped, text kept). `sections` lists the sections drawn in document order (outer first): `summary` the visible summary text, `open`, and `body` the visible text of the body (nested sections included), white space collapsed. `absent` must appear nowhere in what it shows.",
+  "fragments": [
+    { "html": "<div style=\"page-break-after: always\"></div>", "elements": [["div", { "page-break-after": "always" }]], "text": "" },
+    { "html": "<div style=\"break-before: page\"></div>", "elements": [["div", { "break-before": "page" }]], "text": "" },
+    { "html": "<p>One<br>two</p>", "elements": [["p", {}], ["br", {}]], "text": "Onetwo" },
+    { "html": "<u>under</u> <sup>1</sup> <sub>2</sub>", "elements": [["u", {}], ["sup", {}], ["sub", {}]], "text": "under 1 2" },
+    { "html": "<span style=\"font-weight: bold; color: red\">B</span>", "elements": [["span", { "font-weight": "bold" }]], "text": "B" },
+    { "html": "<div style=\"text-align: center; margin-top: 1in; height: 2in\">C</div>", "elements": [["div", { "text-align": "center", "margin-top": "1in", "height": "2in" }]], "text": "C" },
+    { "html": "<hr>", "elements": [["hr", {}]], "text": "" },
+    { "html": "<b>bold</b> <em>em</em> <font color=red>f</font>", "elements": [], "text": "bold em f" },
+    { "html": "<script>alert(1)</script>after", "elements": [], "text": "after" },
+    { "html": "<style>body{display:none}</style>shown", "elements": [], "text": "shown" },
+    { "html": "<img src=x onerror=alert(1)>", "elements": [], "text": "" },
+    { "html": "<iframe src=\"https://evil.example\"></iframe>x", "elements": [], "text": "x" },
+    { "html": "<a href=\"javascript:alert(1)\">click</a>", "elements": [], "text": "click" },
+    { "html": "<link rel=stylesheet href=\"https://evil.example/x.css\">", "elements": [], "text": "" },
+    { "html": "<div style=\"background:url(http://evil.example/x)\">t</div>", "elements": [["div", {}]], "text": "t" },
+    { "html": "<div onclick=\"alert(1)\" class=\"x\" id=\"y\">t</div>", "elements": [["div", {}]], "text": "t" },
+    { "html": "<span style=\"height: expression(alert(1))\">t</span>", "elements": [["span", {}]], "text": "t" },
+    { "html": "<!--mica:c:abcdefghij-->kept<!--mica:s+:abcdefghij-->", "elements": [], "text": "kept" },
+    { "html": "<div style=\"height: 99in\"></div>", "elements": [["div", {}]], "text": "" }
+  ],
+  "styles": [
+    { "style": "page-break-after: always", "expect": { "page-break-after": "always" } },
+    { "style": "PAGE-BREAK-BEFORE: ALWAYS", "expect": { "page-break-before": "always" } },
+    { "style": "break-after: page; break-inside: avoid", "expect": { "break-after": "page", "break-inside": "avoid" } },
+    { "style": "text-align: justify; font-weight: 700", "expect": { "text-align": "justify", "font-weight": "700" } },
+    { "style": "margin-top: 12pt; margin-bottom: 0; height: 2.5cm", "expect": { "margin-top": "12pt", "margin-bottom": "0", "height": "2.5cm" } },
+    { "style": "text-decoration: underline line-through", "expect": { "text-decoration": "underline line-through" } },
+    { "style": "color: red; position: fixed; background-image: url(x)", "expect": {} },
+    { "style": "height: url(http://evil.example)", "expect": {} },
+    { "style": "margin-top: -5in", "expect": {} },
+    { "style": "margin-top: 12pt !important", "expect": {} },
+    { "style": "height: 12ft", "expect": {} },
+    { "style": "text-align: \\63 enter", "expect": {} }
+  ],
+  "markdown": [
+    {
+      "markdown": "Body.\n\n[Signature Page Follows]\n\n<div style=\"page-break-after: always\"></div>\n\nBy: ____\n<br><br>\nName\n",
+      "page_breaks": 1,
+      "absent": ["<div", "<br", "page-break"]
+    },
+    { "markdown": "Before\n\n\\pagebreak\n\nAfter\n", "page_breaks": 1, "absent": ["\\pagebreak"] },
+    { "markdown": "\\pagebreak\n\nFirst\n\n\\pagebreak\n\n\\pagebreak\n\nSecond\n\n\\pagebreak\n", "page_breaks": 1, "absent": ["\\pagebreak"] },
+    { "markdown": "A\n\n<div style=\"break-before: page\"></div>\n\nB\n", "page_breaks": 1, "absent": ["<div"] },
+    { "markdown": "`\\pagebreak` and `<div>` in code\n", "page_breaks": 0, "absent": [] },
+    { "markdown": "Hi <script>alert(1)</script> <b>there</b> <u>you</u>\n", "page_breaks": 0, "absent": ["<script", "alert(1)", "<b>", "</b>", "<u>"] },
+    { "markdown": "Note <!--mica:c:abcdefghij-->text<!--/mica:c:abcdefghij-->\n", "page_breaks": 0, "absent": ["mica:", "<!--"] }
+  ],
+  "details": [
+    {
+      "markdown": "<details>\n<summary>A collapsible section</summary>\n\nHidden **until** opened.\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "A collapsible section",
+          "open": false,
+          "body": "Hidden until opened."
+        }
+      ],
+      "absent": [
+        "<details",
+        "<summary",
+        "**"
+      ]
+    },
+    {
+      "markdown": "<details open>\n<summary>Shown</summary>\n\n- one\n- two\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "Shown",
+          "open": true,
+          "body": "one two"
+        }
+      ],
+      "absent": []
+    },
+    {
+      "markdown": "<details open=\"false\">\n<summary>S</summary>\n\nBody\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "S",
+          "open": true,
+          "body": "Body"
+        }
+      ],
+      "absent": [
+        "false"
+      ]
+    },
+    {
+      "markdown": "<details onclick=\"alert(1)\" style=\"color:red\">\n<summary onmouseover=\"steal()\">Safe<script>alert(2)</script></summary>\n\nBody\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "Safe",
+          "open": false,
+          "body": "Body"
+        }
+      ],
+      "absent": [
+        "onclick",
+        "style=",
+        "color:red",
+        "onmouseover",
+        "steal",
+        "alert",
+        "<script"
+      ]
+    },
+    {
+      "markdown": "<details>\n\nNo summary here.\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "Details",
+          "open": false,
+          "body": "No summary here."
+        }
+      ],
+      "absent": []
+    },
+    {
+      "markdown": "<details><summary>One block</summary>All of it in one block.</details>\n",
+      "sections": [
+        {
+          "summary": "One block",
+          "open": false,
+          "body": "All of it in one block."
+        }
+      ],
+      "absent": [
+        "<details"
+      ]
+    },
+    {
+      "markdown": "<details>\n<summary>Outer</summary>\n\nA\n\n<details>\n<summary>Inner</summary>\n\nB\n\n</details>\n\nC\n\n</details>\n",
+      "sections": [
+        {
+          "summary": "Outer",
+          "open": false,
+          "body": "A Inner B C"
+        },
+        {
+          "summary": "Inner",
+          "open": false,
+          "body": "B"
+        }
+      ],
+      "absent": []
+    },
+    {
+      "markdown": "<details>\n<summary>Never closed</summary>\n\nBody\n",
+      "sections": [],
+      "absent": [
+        "<details",
+        "<summary"
+      ]
+    },
+    {
+      "markdown": "Text\n\n</details>\n",
+      "sections": [],
+      "absent": [
+        "</details"
+      ]
+    }
+  ]
+}

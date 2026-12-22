@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * The custom properties the package's other stylesheets are written in:
+ * colours, type, spacing, radii and shadows.
+ *
+ * Light is the default. Dark applies under any element with
+ * `data-theme="dark"`, usually the page's root. A host changes the look by
+ * setting any of these properties itself, on the root or on an element
+ * around the editor.
+ */
+
+/* Colours. The neutrals carry a little of the accent's violet and are never pure grey. */
+:root {
+  /* Accent */
+  --color-primary: #6e56cf;
+  --color-primary-strong: #5b46b0; /* hover and pressed */
+  --color-primary-soft: #f1eefb; /* tinted fills */
+  --color-primary-muted: #c9bdf0; /* decoration, outlines */
+  --color-accent: #3e63dd;
+  --color-on-primary: #ffffff;
+
+  /*
+   * The colour of review marks: comments and suggestions. It follows light
+   * and dark, and is meant to stay as it is when a host changes the accent,
+   * so that a suggestion looks the same on every page.
+   */
+  --color-brand-fixed: #6e56cf;
+
+  /* Neutrals */
+  --color-bg: #fdfcfe;
+  --color-bg-subtle: #f6f4fa;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-border: #e4e1ec;
+  --color-border-strong: #cfcbdc;
+  --color-text: #211f26;
+  --color-text-muted: #6f6e77;
+  --color-text-faint: #908e9a;
+
+  /* Inline code in the text being edited: a green dark enough for a light surface. */
+  --color-code: #4f7358;
+
+  /* Feedback */
+  --color-success: #30a46c;
+  --color-success-soft: #e9f6ef;
+  --color-warning: #f5a623;
+  --color-warning-soft: #fdf3e0;
+  --color-danger: #e5484d;
+  --color-danger-soft: #fdebec;
+  --color-info: #0091ff;
+  --color-info-soft: #e6f4ff;
+
+  /* Names by use */
+  --surface-card: var(--color-surface);
+  --text-body: var(--color-text);
+  --text-secondary: var(--color-text-muted);
+  --interactive-hover: rgb(110 86 207 / 8%);
+  --interactive-selected: var(--color-primary-soft);
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --color-primary: #9583e4;
+  --color-primary-strong: #a998f0;
+  --color-primary-soft: #2b2547;
+  --color-primary-muted: #4a3f7a;
+  --color-accent: #7b9bf5;
+  --color-on-primary: #16131f;
+
+  --color-brand-fixed: #9583e4;
+
+  --color-bg: #17151c;
+  --color-bg-subtle: #1d1b24;
+  --color-surface: #211f29;
+  --color-surface-raised: #262432;
+  --color-border: #34313e;
+  --color-border-strong: #45414f;
+  --color-text: #ecebf0;
+  --color-text-muted: #a5a2b0;
+  --color-text-faint: #7a7787;
+
+  --color-code: #9fc6a9;
+
+  --color-success: #3dd68c;
+  --color-success-soft: #133929;
+  --color-warning: #f5b453;
+  --color-warning-soft: #3a2c14;
+  --color-danger: #eb6f76;
+  --color-danger-soft: #451417;
+  --color-info: #52a9ff;
+  --color-info-soft: #10305c;
+
+  --surface-card: var(--color-surface);
+  --text-body: var(--color-text);
+  --text-secondary: var(--color-text-muted);
+  --interactive-hover: rgb(149 131 228 / 12%);
+  --interactive-selected: var(--color-primary-soft);
+
+  color-scheme: dark;
+}
+
+/*
+ * Type. There are four font slots, each named for what it sets: the
+ * interface around a document, the text being edited, the text being read,
+ * and code. The package ships no font files, so each slot defaults to fonts
+ * a system already has. A host that loads its own fonts sets the slots to
+ * them.
+ */
+:root {
+  --font-interface: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-editing: 'Iowan Old Style', Georgia, serif;
+  --font-reading: 'Iowan Old Style', Georgia, serif;
+  --font-monospace: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Shorter names for the same slots, which the stylesheets also use. */
+  --font-sans: var(--font-interface);
+  --font-display: var(--font-editing);
+  --font-mono: var(--font-monospace);
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  /* The body size. A host may set it; the other sizes do not follow it. */
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.6;
+
+  /* Line spacing of the text being edited and of the text being read. A host may set either. */
+  --line-height-editing: 1.6;
+  --line-height-reading: 1.6;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em;
+}
+
+/* Spacing on a 4px base, radii and shadows. */
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(33 31 38 / 6%);
+  --shadow-md: 0 4px 16px rgb(33 31 38 / 8%);
+  --shadow-lg: 0 12px 32px rgb(33 31 38 / 12%);
+}

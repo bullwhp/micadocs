@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Rules the block previews need that editor.css does not have yet: math
+ * that did not typeset. Colours and fonts come from the custom properties
+ * in tokens.css, like every other sheet of the package.
+ *
+ * This file is not shipped from here. It belongs with the other
+ * stylesheets, as a file of its own or as part of editor.css.
+ */
+
+/* Inline math that did not typeset: its source, marked. The reason is its tooltip. */
+.cm-math-error {
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.9em;
+  color: var(--color-danger);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: pre-wrap;
+}
+
+/* A display block that did not typeset: its source as written. The message is the note under it. */
+.cm-math .md-math-source {
+  display: block;
+  font-family: var(--font-monospace, monospace);
+  font-size: 0.9em;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* The message beside the source, where a suggestion's old or new side did not typeset. */
+.cm-math .md-math-message {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-danger);
+}

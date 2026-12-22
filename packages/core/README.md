@@ -1,18 +1,38 @@
-# @aquamark/core
+# @micadocs/core
 
-The AquaMark format as a library: markers, placement, threads and sidecars,
+The Mica Markdown format as a library: markers, placement, threads and sidecars,
 recipes, links and the rendering profile, as pure functions over text plus a
 small storage interface. No runtime dependencies, no network access.
 
-It implements the Writer level of [AquaMark 0.1](../../spec/spec.md). The
-[`aquamark` command](../cli) and the [MCP server](../mcp) are built on it.
+It implements the Writer level of [Mica Markdown 0.1](../../spec/spec.md). The
+[`micadocs` command](../cli) and the [MCP server](../mcp) are built on it.
 
-Status: 0.1, unstable. Node 22 or newer.
+Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
+
+## Install
+
+Until the first release, build it from a checkout of this repository, from
+the repository's root:
+
+```sh
+pnpm install
+pnpm build
+```
+
+Inside the repository, a package depends on it as a workspace package
+(`"@micadocs/core": "workspace:*"`). For another project, pack it and install
+the archive:
+
+```sh
+pnpm -r --filter @micadocs/core exec pnpm pack --pack-destination /tmp/micadocs-packs
+cd path/to/your/project
+npm install /tmp/micadocs-packs/micadocs-core-*.tgz
+```
 
 ## Use
 
 ```js
-import { markers, placement } from "@aquamark/core";
+import { markers, placement } from "@micadocs/core";
 
 const doc = "# Launch\n\nThe launch moves to the second week of May.\n";
 const quote = "the second week of May";
@@ -28,17 +48,17 @@ markers.strip(edit.text) === doc; // true
 
 | Import | What it holds |
 |---|---|
-| `@aquamark/core` | The shared types, and every module below as a namespace |
-| `@aquamark/core/markers` | Scan, pair, strip, accept, reject and remove markers (spec 4) |
-| `@aquamark/core/placement` | Where a marker may go, and adding comments and suggestions (spec 5) |
-| `@aquamark/core/threads` | Thread lines, folding, sidecars, following a moved document, and merging conflict copies (spec 6 to 8) |
-| `@aquamark/core/review` | Review actions over a store: comment, reply, resolve, reopen, suggest, accept and reject, with the text helpers they use |
-| `@aquamark/core/recipes` | Recipe blocks, schedules, the approval hash and run limits (spec 9) |
-| `@aquamark/core/links` | Finding and resolving links and fragments (spec 10) |
-| `@aquamark/core/render` | The rendering profile and the chart policy, as validation (spec 11) |
-| `@aquamark/core/node` | A thread store over the local file system |
+| `@micadocs/core` | The shared types, and every module below as a namespace |
+| `@micadocs/core/markers` | Scan, pair, strip, accept, reject and remove markers (spec 4) |
+| `@micadocs/core/placement` | Where a marker may go, and adding comments and suggestions (spec 5) |
+| `@micadocs/core/threads` | Thread lines, folding, sidecars, following a moved document, and merging conflict copies (spec 6 to 8) |
+| `@micadocs/core/review` | Review actions over a store: comment, reply, resolve, reopen, suggest, accept and reject, with the text helpers they use |
+| `@micadocs/core/recipes` | Recipe blocks, schedules, the approval hash and run limits (spec 9) |
+| `@micadocs/core/links` | Finding and resolving links and fragments (spec 10) |
+| `@micadocs/core/render` | The rendering profile and the chart policy, as validation (spec 11) |
+| `@micadocs/core/node` | A thread store over the local file system |
 
-Everything except `@aquamark/core/node` runs without file system access.
+Everything except `@micadocs/core/node` runs without file system access.
 
 ## For hosts
 
@@ -65,7 +85,7 @@ every host writes the same bytes for the same input:
   quote and fill in an `anchor` line.
 
 ```js
-import { review, threads } from "@aquamark/core";
+import { review, threads } from "@micadocs/core";
 
 const store = threads.memoryStore({ "notes/Plan.md": "# Fair\n\nOpens in April.\n" });
 const text = await store.readText("notes/Plan.md");

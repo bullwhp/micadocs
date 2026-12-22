@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { review, threads } from "@aquamark/core";
+import { review, threads } from "@micadocs/core";
 import { describe, expect, it } from "vitest";
 import { imageType, mayRead, mayWrite, sizeLimit, versionOf } from "../src/shared/policy.js";
 import { fileStore } from "../src/storage/file-store.js";

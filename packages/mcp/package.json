@@ -1,11 +1,11 @@
 {
-  "name": "@aquamark/mcp",
+  "name": "@micadocs/mcp",
   "version": "0.2.0",
-  "description": "Local MCP server over stdio exposing AquaMark review operations as tools, with the one-page agent spec as a resource and a prompt.",
+  "description": "Local MCP server over stdio exposing Mica Docs review operations as tools, with the one-page agent spec as a resource and a prompt.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aquamark-md/aquamark.git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
     "directory": "packages/mcp"
   },
   "type": "module",
@@ -13,7 +13,8 @@
     "node": ">=22"
   },
   "bin": {
-    "aquamark-mcp": "./bin/aquamark-mcp"
+    "micadocs-mcp": "./bin/micadocs-mcp",
+    "aquamark-mcp": "./bin/micadocs-mcp"
   },
   "exports": {
     ".": {
@@ -32,8 +33,8 @@
     "typecheck": "node scripts/generate-meta.mjs && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@aquamark/cli": "workspace:*",
-    "@aquamark/core": "workspace:*",
+    "@micadocs/cli": "workspace:*",
+    "@micadocs/core": "workspace:*",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "4.6.7"
   },

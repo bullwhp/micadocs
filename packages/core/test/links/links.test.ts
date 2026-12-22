@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { findLinks, resolveLink, sections, slugify, treeFromStore, treeHost, type ResolveContext } from "../../src/links/index.js";
-import { AquaMarkError, type FileStore, type Tree } from "../../src/types.js";
+import { MicaDocsError, type FileStore, type Tree } from "../../src/types.js";
 
 /** A small in-memory store: files by path; folders are implied by the paths. */
 function testStore(files: Record<string, string>): FileStore {
@@ -330,6 +330,6 @@ describe("treeFromStore", () => {
   });
 
   it("refuses a root that is not a folder", async () => {
-    await expect(treeFromStore(store, "missing")).rejects.toBeInstanceOf(AquaMarkError);
+    await expect(treeFromStore(store, "missing")).rejects.toBeInstanceOf(MicaDocsError);
   });
 });

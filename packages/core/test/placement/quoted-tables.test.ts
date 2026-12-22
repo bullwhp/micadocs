@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { accept, strip } from "../../src/markers/index.js";
 import { PlacementError, addComment, addSuggestion, anchorRange } from "../../src/placement/index.js";
-import { AquaMarkError, type PlacementRefusal, type Range } from "../../src/types.js";
+import { MicaDocsError, type PlacementRefusal, type Range } from "../../src/types.js";
 
 const T = "Qu0teTok3n";
 
@@ -26,7 +26,7 @@ function refusal(fn: () => unknown): PlacementRefusal | string {
     fn();
   } catch (err) {
     if (err instanceof PlacementError) return err.reason;
-    if (err instanceof AquaMarkError) return `error:${err.code}`;
+    if (err instanceof MicaDocsError) return `error:${err.code}`;
     throw err;
   }
   return "none";

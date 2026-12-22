@@ -65,7 +65,7 @@ for (const tgz of tarballs) {
       for (const { rule, re } of CONTENT) if (re.test(text)) fail(tgz, `${rule} in ${entry.slice("package/".length)}`);
     }
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-    if (!/^@aquamark\/[a-z0-9-]+$/.test(pkg.name ?? "")) fail(tgz, "name is not under the @aquamark scope");
+    if (!/^@micadocs\/[a-z0-9-]+$/.test(pkg.name ?? "")) fail(tgz, "name is not under the @micadocs scope");
     if (pkg.license !== "MIT") fail(tgz, "license is not MIT");
     if (!pkg.repository?.url || !pkg.repository?.directory) fail(tgz, "repository needs url and directory");
     if (!pkg.engines?.node) fail(tgz, "engines.node is missing");

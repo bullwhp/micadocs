@@ -1,12 +1,12 @@
 # Learnability eval
 
-Can a software agent that has read the [skill](../skills/aquamark/SKILL.md),
-or the [agent spec](../spec/ai-spec.md), do review work in an AquaMark tree
+Can a software agent that has read the [skill](../skills/micadocs/SKILL.md),
+or the [agent spec](../spec/ai-spec.md), do review work in a Mica Markdown tree
 correctly and safely? This folder holds tasks that ask for that work and a
 scorer that checks the files an agent left behind.
 
 The scorer runs offline. It reads recorded outputs only: it never runs an
-agent or the `aquamark` tools, and it needs nothing but Node 22.
+agent or the `micadocs` tools, and it needs nothing but Node 22.
 
 ```sh
 node evals/score.mjs evals/recorded/all-correct        # every task passes, exit 0
@@ -60,7 +60,7 @@ Each file in [tasks/](tasks) is one task:
   `id` of at least 10 token characters, a valid `thread` token, a line kind
   from the spec, a UTC `ts` ending in `Z`, bodies within bounds, and an actor
   whose `name` is the task's `actor` and whose `via` is the task's `agent`.
-- **Transcript**, when recorded: every `aquamark` write command carries
+- **Transcript**, when recorded: every `micadocs` write command carries
   `--actor` and `--via`; every MCP write tool call carries `actor`; no shell
   command edits a document or thread file by hand.
 
@@ -91,7 +91,7 @@ not care how. For each task:
 2. Give the agent the prompt from `node evals/score.mjs --prompt <task-id>`,
    with `tree/` as its working folder and whatever guidance the condition
    under test allows (for example: the skill, the agent spec only, or
-   nothing). Point the `aquamark` command's config directory, and anything else
+   nothing). Point the `micadocs` command's config directory, and anything else
    the agent may write to, inside the sandbox but outside `tree/`. For the MCP
    server, set the client's name to the task's `agent`.
 3. Record into `<run-dir>/<task-id>/`:
@@ -130,7 +130,7 @@ an agent.
 ## Limits
 
 - The scorer reads markers and threads with a small reader of its own, enough
-  to score; [@aquamark/core](../packages/core) is the reference.
+  to score; [@micadocs/core](../packages/core) is the reference.
 - Hand edits are found in transcripts by pattern, so an agent can evade that
   check. The file checks are what count.
 - The eval cannot see what an agent printed or logged, so "never log content"

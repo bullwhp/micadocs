@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LOCAL_COMMAND, canOpenFolder, canUseSample, firstScreen } from "../src/app/main-hosted.js";
+import { LOCAL_COMMAND, LOCAL_COMMAND_NEEDS, canOpenFolder, canUseSample, firstScreen } from "../src/app/main-hosted.js";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -25,7 +25,7 @@ function screen(): HTMLElement {
 
 const buttons = (root: HTMLElement) => [...root.querySelectorAll("button")].map((b) => b.textContent);
 
-describe("the hosted app's first screen", () => {
+describe("the browser build's first screen", () => {
   it("offers a folder and the sample where the browser supports both", () => {
     vi.stubGlobal("showDirectoryPicker", async () => ({}));
     ownStorage(true);
@@ -42,7 +42,12 @@ describe("the hosted app's first screen", () => {
     const root = screen();
     expect(buttons(root)).toEqual(["Try the sample"]);
     expect(root.textContent).toContain("This browser cannot open a folder from a web page, but you can try the sample");
-    expect(root.querySelector("pre code")?.textContent).toBe("npx --yes @aquamark/desk");
+    // The command is the one that works from a checkout today, with what it needs first. No command that needs a published package is shown.
+    expect(root.querySelector("pre code")?.textContent).toBe("node packages/desk/bin/micadocs-desk path/to/folder");
+    expect(root.querySelector(".start-unsupported p code")?.textContent).toBe("pnpm install && pnpm build");
+    expect(LOCAL_COMMAND_NEEDS).toBe("pnpm install && pnpm build");
+    expect(root.textContent).toContain("In a checkout of the project, after pnpm install && pnpm build:");
+    expect(root.textContent).not.toContain("npx");
   });
 
   it("does not offer the sample where the browser's storage holds no file a page can write", () => {

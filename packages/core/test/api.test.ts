@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The public surface of @aquamark/core. Tracks implement these functions;
+ * The public surface of @micadocs/core. Tracks implement these functions;
  * this test fails if one disappears or is renamed without updating its users.
  */
 import { describe, expect, it } from "vitest";
@@ -96,7 +96,7 @@ describe("public surface", () => {
   }
   it("throws typed errors", () => {
     const err = new core.NotImplementedError("x");
-    expect(err).toBeInstanceOf(core.AquaMarkError);
+    expect(err).toBeInstanceOf(core.MicaDocsError);
     expect(err.code).toBe("not_implemented");
   });
 });

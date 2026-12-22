@@ -1,0 +1,264 @@
+{
+  "_comment": "Where a blank line is added after a table that an edit runs text into. The text before the change is before + replaced + after; the edit's text `written` stands for `replaced`, so the text after it is before + written + after, and `expected` is that, mended. `tables`: how many top-level tables `expected` parses to; no table in it has a row without a pipe unless `keeps_lazy`.",
+  "cases": [
+    {
+      "name": "a paragraph written under a table",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\nNext paragraph",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nNext paragraph",
+      "tables": 1
+    },
+    {
+      "name": "already separated: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n\nNext paragraph",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nNext paragraph",
+      "tables": 1
+    },
+    {
+      "name": "bold text under a table",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n**Seeds and Tools**",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\n**Seeds and Tools**",
+      "tables": 1
+    },
+    {
+      "name": "two tables with no blank line between",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n| c |\n|---|\n| 3 |",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\n| c |\n|---|\n| 3 |",
+      "tables": 2
+    },
+    {
+      "name": "a heading ends a table by itself: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n# Heading",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n# Heading",
+      "tables": 1
+    },
+    {
+      "name": "a list item ends a table by itself: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n- item",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n- item",
+      "tables": 1
+    },
+    {
+      "name": "a quote ends a table by itself: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n> quoted",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n> quoted",
+      "tables": 1
+    },
+    {
+      "name": "a fence ends a table by itself: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n```\ncode\n```",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n```\ncode\n```",
+      "tables": 1
+    },
+    {
+      "name": "an HTML comment ends a table by itself: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n<!-- note -->",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n<!-- note -->",
+      "tables": 1
+    },
+    {
+      "name": "inline HTML does not: separated",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n<span>x</span> text",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\n<span>x</span> text",
+      "tables": 1
+    },
+    {
+      "name": "a thematic break under a table",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n---\nafter",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\n---\nafter",
+      "tables": 1
+    },
+    {
+      "name": "a piped line is a row: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\n3 | 4",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n3 | 4",
+      "tables": 1
+    },
+    {
+      "name": "an escaped pipe is text, not a row",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\nx \\| y",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nx \\| y",
+      "tables": 1
+    },
+    {
+      "name": "a table with no rows, then text",
+      "before": "",
+      "replaced": "",
+      "written": "| a |\n|---|\nText",
+      "after": "",
+      "expected": "| a |\n|---|\n\nText",
+      "tables": 1
+    },
+    {
+      "name": "a table inside a fence is code: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "```\n| a | b |\n|---|---|\n| 1 | 2 |\ntext\n```",
+      "after": "",
+      "expected": "```\n| a | b |\n|---|---|\n| 1 | 2 |\ntext\n```",
+      "tables": 0
+    },
+    {
+      "name": "a header and delimiter of different widths is not a table: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|\nText",
+      "after": "",
+      "expected": "| a | b |\n|---|\nText",
+      "tables": 0
+    },
+    {
+      "name": "text appended directly under an existing table",
+      "before": "| a | b |\n|---|---|\n| 1 | 2 |\n",
+      "replaced": "",
+      "written": "Added text",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nAdded text",
+      "tables": 1
+    },
+    {
+      "name": "a table the edit wrote, with a line that was already there right after it",
+      "before": "Intro\n\n",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |",
+      "after": "\nText already there",
+      "expected": "Intro\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nText already there",
+      "tables": 1
+    },
+    {
+      "name": "a line already under a table, away from the edit: unchanged",
+      "before": "| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n",
+      "replaced": "",
+      "written": "Added paragraph",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\nAdded paragraph",
+      "tables": 1,
+      "keeps_lazy": true
+    },
+    {
+      "name": "a cell the edit changed, with a line already below: unchanged",
+      "before": "| a | b |\n|---|---|\n| ",
+      "replaced": "1",
+      "written": "9",
+      "after": " | 2 |\nkept line",
+      "expected": "| a | b |\n|---|---|\n| 9 | 2 |\nkept line",
+      "tables": 1,
+      "keeps_lazy": true
+    },
+    {
+      "name": "several tables, each mended",
+      "before": "",
+      "replaced": "",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\nOne\n\n| a | b |\n|---|---|\n| 1 | 2 |\nTwo",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nOne\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nTwo",
+      "tables": 2
+    },
+    {
+      "name": "no table at all: unchanged",
+      "before": "",
+      "replaced": "",
+      "written": "a | b\nplain",
+      "after": "",
+      "expected": "a | b\nplain",
+      "tables": 0
+    },
+    {
+      "name": "a last row the edit wrote again whole, with a line already below: unchanged",
+      "before": "| a | b |\n|---|---|\n",
+      "replaced": "| 1 | 2 |",
+      "written": "| 9 | 2 |",
+      "after": "\nkept line",
+      "expected": "| a | b |\n|---|---|\n| 9 | 2 |\nkept line",
+      "tables": 1,
+      "keeps_lazy": true
+    },
+    {
+      "name": "a line already under a table, written again by the edit: unchanged",
+      "before": "| a | b |\n|---|---|\n| 1 | 2 |\n",
+      "replaced": "kept line",
+      "written": "kept line, edited",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\nkept line, edited",
+      "tables": 1,
+      "keeps_lazy": true
+    },
+    {
+      "name": "a section the edit moved, carrying a table and the line under it: unchanged",
+      "before": "",
+      "replaced": "## A\n\nAlpha.\n\n## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n",
+      "written": "## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n## A\n\nAlpha.\n\n",
+      "after": "",
+      "expected": "## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n## A\n\nAlpha.\n\n",
+      "tables": 1,
+      "keeps_lazy": true
+    },
+    {
+      "name": "the edit's own new table beside a moved one is still mended",
+      "before": "",
+      "replaced": "## A\n\nAlpha.\n\n## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n",
+      "written": "## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n## A\n\nAlpha.\n\n| a | b |\n|---|---|\n| 1 | 2 |\nNew text\n",
+      "after": "",
+      "expected": "## B\n\n| a | b |\n|---|---|\n| 1 | 2 |\nkept line\n\n## A\n\nAlpha.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nNew text\n",
+      "tables": 2,
+      "keeps_lazy": true
+    },
+    {
+      "name": "a row and line that only match the start of an old line are new: mended",
+      "before": "",
+      "replaced": "| a | b |\n|---|---|\n| 1 | 2 |\nNext paragraph",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\nNext",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\n\nNext",
+      "tables": 1
+    },
+    {
+      "name": "the same row and line elsewhere in the document do not count: mended",
+      "before": "| a | b |\n|---|---|\n| 1 | 2 |\nNew\n\n",
+      "replaced": "Intro.",
+      "written": "| a | b |\n|---|---|\n| 1 | 2 |\nNew",
+      "after": "",
+      "expected": "| a | b |\n|---|---|\n| 1 | 2 |\nNew\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nNew",
+      "tables": 2,
+      "keeps_lazy": true
+    }
+  ]
+}

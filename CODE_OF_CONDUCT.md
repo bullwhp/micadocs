@@ -1,6 +1,6 @@
 # Code of conduct
 
-AquaMark is built in the open by people with different backgrounds,
+Mica Docs is built in the open by people with different backgrounds,
 languages and levels of experience. We want every one of them to be able to
 take part.
 

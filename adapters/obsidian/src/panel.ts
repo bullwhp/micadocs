@@ -7,7 +7,7 @@
 import { ItemView, type WorkspaceLeaf } from "obsidian";
 import { authorLabel, type PanelAction, type PanelModel, type PanelThread } from "./model";
 
-export const VIEW_TYPE_THREADS = "aquamark-threads";
+export const VIEW_TYPE_THREADS = "micadocs-threads";
 
 /** What the panel shows: a note's model, or a reason there is none. */
 export type PanelState =

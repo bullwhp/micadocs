@@ -6,8 +6,8 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { AquaMarkError, review, threads, type Actor, type FileStore, type SidecarRef } from "@aquamark/core";
-import { nodeStore } from "@aquamark/core/node";
+import { MicaDocsError, review, threads, type Actor, type FileStore, type SidecarRef } from "@micadocs/core";
+import { nodeStore } from "@micadocs/core/node";
 
 /**
  * Where an operation runs. Every path an operation takes is relative to
@@ -43,18 +43,18 @@ export async function openWorkspace(root: string, options: WorkspaceOptions = {}
   try {
     real = await fs.realpath(path.resolve(root));
   } catch {
-    throw new AquaMarkError("not_found", "the tree root does not exist");
+    throw new MicaDocsError("not_found", "the tree root does not exist");
   }
-  if (!(await fs.stat(real)).isDirectory()) throw new AquaMarkError("not_a_folder", "the tree root is not a folder");
+  if (!(await fs.stat(real)).isDirectory()) throw new MicaDocsError("not_a_folder", "the tree root is not a folder");
   return { ...options, root: real, store: nodeStore(real) };
 }
 
 /**
  * A mistake in how an operation was called, as opposed to a refusal: a
  * missing actor, a missing or contradictory option. The command line exits
- * with 2 for these and 1 for every other `AquaMarkError`.
+ * with 2 for these and 1 for every other `MicaDocsError`.
  */
-export class UsageError extends AquaMarkError {
+export class UsageError extends MicaDocsError {
   constructor(code: string, message: string) {
     super(code, message);
     this.name = "UsageError";
@@ -119,15 +119,15 @@ export const isUnsupportedDocument: (p: string) => boolean = review.isUnsupporte
  */
 export function refuseUnsupportedDocument(doc: string): void {
   if (isUnsupportedDocument(doc)) {
-    throw new AquaMarkError("unsupported_document", `${doc} is not a Markdown document; no marker is written into it`);
+    throw new MicaDocsError("unsupported_document", `${doc} is not a Markdown document; no marker is written into it`);
   }
 }
 
 /** Read a document. Throws `not_found` when it does not exist or is a folder. */
 export async function readDocument(ws: Workspace, doc: string): Promise<string> {
-  if (await ws.store.isDirectory(doc)) throw new AquaMarkError("not_a_file", `${doc} is a folder`);
+  if (await ws.store.isDirectory(doc)) throw new MicaDocsError("not_a_file", `${doc} is a folder`);
   const text = await ws.store.readText(doc);
-  if (text === null) throw new AquaMarkError("not_found", `${doc} does not exist`);
+  if (text === null) throw new MicaDocsError("not_found", `${doc} does not exist`);
   return text;
 }
 

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 /** The plugin's settings: the name its lines are written under. */
 import { PluginSettingTab, Setting, type App, type SettingDefinitionItem } from "obsidian";
-import type AquaMarkPlugin from "./main";
+import type MicaDocsPlugin from "./main";
 
-export interface AquaMarkSettings {
+export interface MicaDocsSettings {
   /** The person every line is attributed to (spec 7.3). Nothing is written until it is set. */
   actorName: string;
 }
 
-export const DEFAULT_SETTINGS: AquaMarkSettings = { actorName: "" };
+export const DEFAULT_SETTINGS: MicaDocsSettings = { actorName: "" };
 
 /** Settings read from the plugin's data, with unknown or malformed values dropped. */
-export function readSettings(data: unknown): AquaMarkSettings {
+export function readSettings(data: unknown): MicaDocsSettings {
   const o = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
   return { actorName: typeof o.actorName === "string" ? o.actorName : DEFAULT_SETTINGS.actorName };
 }
@@ -24,10 +24,10 @@ const DESCRIPTION =
  * The settings tab. Versions of the app from 1.13 build it from
  * `getSettingDefinitions`, so it can be searched; older ones call `display`.
  */
-export class AquaMarkSettingTab extends PluginSettingTab {
-  private readonly plugin: AquaMarkPlugin;
+export class MicaDocsSettingTab extends PluginSettingTab {
+  private readonly plugin: MicaDocsPlugin;
 
-  constructor(app: App, plugin: AquaMarkPlugin) {
+  constructor(app: App, plugin: MicaDocsPlugin) {
     super(app, plugin);
     this.plugin = plugin;
   }

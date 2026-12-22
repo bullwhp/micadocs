@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
- * Writes the sample folder (packages/desk/sample) that the hosted app copies
+ * Writes the sample folder (packages/desk/sample) that the browser build copies
  * into the browser's own storage for "Try the sample". Every marker and
- * thread line is made by @aquamark/core's review functions, with a fixed
+ * thread line is made by @micadocs/core's review functions, with a fixed
  * clock and fixed random bytes, so the output is the same on every run.
  * The people and the project are invented.
  *
@@ -12,7 +12,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { review, threads } from "@aquamark/core";
+import { review, threads } from "@micadocs/core";
 
 const OUT = fileURLToPath(new URL("../sample", import.meta.url));
 

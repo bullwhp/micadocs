@@ -14,7 +14,7 @@ import {
   type FileStore,
   type SidecarRef,
   type Tree,
-} from "@aquamark/core";
+} from "@micadocs/core";
 import { lineOf } from "./text.js";
 import { walkPaths } from "./walk.js";
 import { dirOf, isUnsupportedDocument, joinPath, readDocument, type Workspace } from "./workspace.js";

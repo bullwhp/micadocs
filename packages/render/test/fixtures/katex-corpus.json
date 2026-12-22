@@ -1,0 +1,773 @@
+{
+ "_comment": "Expressions for the math sanitizer's test: the typesetter's HTML and MathML output for each must pass the sanitizer unchanged, so the closed allowlist is exactly what the typesetter emits. Expressions the typesetter refuses (trust off, unknown commands) are skipped by the test. Add a case when you rely on a construct.",
+ "expressions": [
+  [
+   "x",
+   false
+  ],
+  [
+   "x^2 + y_i",
+   false
+  ],
+  [
+   "a_1 * b_2",
+   false
+  ],
+  [
+   "\\frac{a}{b}",
+   false
+  ],
+  [
+   "\\dfrac{1}{2}",
+   false
+  ],
+  [
+   "\\tfrac{a}{b}",
+   false
+  ],
+  [
+   "\\binom{n}{k}",
+   false
+  ],
+  [
+   "\\sqrt{x}",
+   false
+  ],
+  [
+   "\\sqrt[3]{x}",
+   false
+  ],
+  [
+   "\\text{speed} = \\frac{\\text{distance}}{\\text{time}}",
+   false
+  ],
+  [
+   "\\text{gain} = \\frac{\\text{speed}_{\\text{after}} - \\text{speed}_{\\text{before}}}{\\text{speed}_{\\text{before}}}",
+   false
+  ],
+  [
+   "\\text{area left} = \\text{whole area} - \\text{path}",
+   false
+  ],
+  [
+   "\\sum_{i=1}^{n} x_i",
+   false
+  ],
+  [
+   "\\prod_{k} a_k",
+   false
+  ],
+  [
+   "\\int_0^\\infty e^{-x}\\,dx",
+   false
+  ],
+  [
+   "\\iint f",
+   false
+  ],
+  [
+   "\\oint",
+   false
+  ],
+  [
+   "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+   false
+  ],
+  [
+   "\\left( \\frac{a}{b} \\right)",
+   false
+  ],
+  [
+   "\\left[ x \\right]",
+   false
+  ],
+  [
+   "\\left\\{ x \\right\\}",
+   false
+  ],
+  [
+   "\\left| x \\right|",
+   false
+  ],
+  [
+   "\\left\\langle x \\right\\rangle",
+   false
+  ],
+  [
+   "\\Bigg( \\bigg( \\Big( \\big( x \\big) \\Big) \\bigg) \\Bigg)",
+   false
+  ],
+  [
+   "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+   false
+  ],
+  [
+   "\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}",
+   false
+  ],
+  [
+   "\\begin{vmatrix} a \\end{vmatrix}",
+   false
+  ],
+  [
+   "\\begin{matrix} a & b \\end{matrix}",
+   false
+  ],
+  [
+   "\\begin{smallmatrix} a & b \\end{smallmatrix}",
+   false
+  ],
+  [
+   "\\begin{cases} 1 & x > 0 \\\\ 0 & \\text{otherwise} \\end{cases}",
+   false
+  ],
+  [
+   "\\begin{aligned} a &= b + c \\\\ &= d \\end{aligned}",
+   false
+  ],
+  [
+   "\\begin{array}{c|l} a & b \\\\ \\hline c & d \\end{array}",
+   false
+  ],
+  [
+   "\\begin{align} x &= 1 \\\\ y &= 2 \\end{align}",
+   false
+  ],
+  [
+   "\\begin{gather} a \\\\ b \\end{gather}",
+   false
+  ],
+  [
+   "\\begin{equation} E = mc^2 \\end{equation}",
+   false
+  ],
+  [
+   "\\begin{CD} A @>a>> B \\end{CD}",
+   false
+  ],
+  [
+   "\\hat{x} \\bar{y} \\vec{v} \\tilde{n} \\dot{a} \\ddot{b} \\acute{e} \\grave{e} \\breve{u} \\check{c}",
+   false
+  ],
+  [
+   "\\widehat{abc} \\widetilde{xyz} \\overline{AB} \\underline{CD}",
+   false
+  ],
+  [
+   "\\overbrace{a+b}^{n} \\underbrace{c+d}_{m}",
+   false
+  ],
+  [
+   "\\overrightarrow{AB} \\overleftarrow{CD} \\overleftrightarrow{EF} \\xrightarrow{f} \\xleftarrow[g]{h}",
+   false
+  ],
+  [
+   "\\alpha \\beta \\gamma \\Gamma \\delta \\Delta \\epsilon \\varepsilon \\pi \\Pi \\sigma \\Sigma \\omega \\Omega \\phi \\varphi",
+   false
+  ],
+  [
+   "\\mathbb{R} \\mathcal{L} \\mathfrak{g} \\mathscr{F} \\mathbf{x} \\mathit{y} \\mathrm{d} \\mathsf{s} \\mathtt{t} \\boldsymbol{\\beta}",
+   false
+  ],
+  [
+   "\\leq \\geq \\neq \\approx \\equiv \\sim \\simeq \\propto \\infty \\partial \\nabla \\forall \\exists \\in \\notin \\subset \\cup \\cap \\emptyset",
+   false
+  ],
+  [
+   "\\to \\rightarrow \\Rightarrow \\leftrightarrow \\Leftrightarrow \\mapsto \\implies \\iff \\uparrow \\downarrow",
+   false
+  ],
+  [
+   "\\cdot \\times \\div \\pm \\mp \\circ \\bullet \\star \\ast \\oplus \\otimes",
+   false
+  ],
+  [
+   "\\ldots \\cdots \\vdots \\ddots",
+   false
+  ],
+  [
+   "a \\, b \\: c \\; d \\quad e \\qquad f \\! g",
+   false
+  ],
+  [
+   "\\color{red}{x} + \\textcolor{blue}{y}",
+   false
+  ],
+  [
+   "\\colorbox{yellow}{x}",
+   false
+  ],
+  [
+   "\\fcolorbox{red}{yellow}{x}",
+   false
+  ],
+  [
+   "\\boxed{x}",
+   false
+  ],
+  [
+   "\\cancel{x} \\bcancel{y} \\xcancel{z} \\sout{w}",
+   false
+  ],
+  [
+   "\\operatorname{argmax}_x f(x)",
+   false
+  ],
+  [
+   "\\sin \\cos \\tan \\log \\ln \\exp \\max \\min \\sup \\inf \\det",
+   false
+  ],
+  [
+   "\\tiny a \\small b \\normalsize c \\large d \\Large e \\LARGE f \\huge g \\Huge h",
+   false
+  ],
+  [
+   "\\displaystyle \\sum x \\textstyle \\sum y \\scriptstyle z \\scriptscriptstyle w",
+   false
+  ],
+  [
+   "\\rule{1em}{2pt}",
+   false
+  ],
+  [
+   "\\phantom{x} \\hphantom{y} \\vphantom{z}",
+   false
+  ],
+  [
+   "\\overset{!}{=} \\underset{x}{\\arg\\min} \\stackrel{def}{=}",
+   false
+  ],
+  [
+   "\\textbf{bold} \\textit{it} \\texttt{tt} \\textsf{sf} \\textrm{rm} \\emph{em}",
+   false
+  ],
+  [
+   "\\text{</span><script>alert(1)</script>}",
+   false
+  ],
+  [
+   "\\mathrel{\\vcenter{\\hbox{x}}}",
+   false
+  ],
+  [
+   "\\raisebox{0.5em}{x}",
+   false
+  ],
+  [
+   "\\kern1em x \\hspace{2em} y \\mspace{3mu}",
+   false
+  ],
+  [
+   "\\not= \\not\\in",
+   false
+  ],
+  [
+   "f'(x) f''(x)",
+   false
+  ],
+  [
+   "x^{y^{z^{w}}}",
+   false
+  ],
+  [
+   "{}_n C_k",
+   false
+  ],
+  [
+   "\\pmod{p} \\bmod q \\pod{r}",
+   false
+  ],
+  [
+   "\\%\\ \\#\\ \\&\\ \\$\\ \\_",
+   false
+  ],
+  [
+   "\\{ \\} \\lbrace \\rbrace \\lvert x \\rvert \\| \\lVert",
+   false
+  ],
+  [
+   "\\tag{1} x = y",
+   false
+  ],
+  [
+   "\\href{javascript:alert(1)}{x}",
+   false
+  ],
+  [
+   "\\url{https://example.com}",
+   false
+  ],
+  [
+   "\\includegraphics{x.png}",
+   false
+  ],
+  [
+   "\\htmlStyle{color:red}{x}",
+   false
+  ],
+  [
+   "\\ce{H2O}",
+   false
+  ],
+  [
+   "\\angl{x}",
+   false
+  ],
+  [
+   "\\llbracket x \\rrbracket",
+   false
+  ],
+  [
+   "\\sqrt{\\sqrt{\\sqrt{x}}}",
+   false
+  ],
+  [
+   "\\frac{\\frac{a}{b}}{\\frac{c}{d}}",
+   false
+  ],
+  [
+   "\\overline{\\underline{x}}",
+   false
+  ],
+  [
+   "\\intop \\smallint \\iiint \\oiint \\oiiint",
+   false
+  ],
+  [
+   "\\lfloor x \\rfloor \\lceil y \\rceil",
+   false
+  ],
+  [
+   "\\vert x \\Vert",
+   false
+  ],
+  [
+   "\\checkmark \\dagger \\ddagger \\S \\P \\copyright",
+   false
+  ],
+  [
+   "\\mathllap{x} \\mathrlap{y} \\mathclap{z}",
+   false
+  ],
+  [
+   "\\substack{a \\\\ b}",
+   false
+  ],
+  [
+   "\\sum\\limits_{i} \\int\\nolimits_0",
+   false
+  ],
+  [
+   "\\verb|x^2|",
+   false
+  ],
+  [
+   "\\char`a",
+   false
+  ],
+  [
+   "\\def\\foo{x}\\foo",
+   false
+  ],
+  [
+   "\\newcommand{\\bar}{y} \\bar",
+   false
+  ],
+  [
+   "\\gdef\\frac{z}\\frac",
+   false
+  ],
+  [
+   "\\minuso \\Set{x}",
+   false
+  ],
+  [
+   "\\ang{30}",
+   false
+  ],
+  [
+   "x",
+   true
+  ],
+  [
+   "x^2 + y_i",
+   true
+  ],
+  [
+   "a_1 * b_2",
+   true
+  ],
+  [
+   "\\frac{a}{b}",
+   true
+  ],
+  [
+   "\\dfrac{1}{2}",
+   true
+  ],
+  [
+   "\\tfrac{a}{b}",
+   true
+  ],
+  [
+   "\\binom{n}{k}",
+   true
+  ],
+  [
+   "\\sqrt{x}",
+   true
+  ],
+  [
+   "\\sqrt[3]{x}",
+   true
+  ],
+  [
+   "\\text{speed} = \\frac{\\text{distance}}{\\text{time}}",
+   true
+  ],
+  [
+   "\\text{gain} = \\frac{\\text{speed}_{\\text{after}} - \\text{speed}_{\\text{before}}}{\\text{speed}_{\\text{before}}}",
+   true
+  ],
+  [
+   "\\text{area left} = \\text{whole area} - \\text{path}",
+   true
+  ],
+  [
+   "\\sum_{i=1}^{n} x_i",
+   true
+  ],
+  [
+   "\\prod_{k} a_k",
+   true
+  ],
+  [
+   "\\int_0^\\infty e^{-x}\\,dx",
+   true
+  ],
+  [
+   "\\iint f",
+   true
+  ],
+  [
+   "\\oint",
+   true
+  ],
+  [
+   "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+   true
+  ],
+  [
+   "\\left( \\frac{a}{b} \\right)",
+   true
+  ],
+  [
+   "\\left[ x \\right]",
+   true
+  ],
+  [
+   "\\left\\{ x \\right\\}",
+   true
+  ],
+  [
+   "\\left| x \\right|",
+   true
+  ],
+  [
+   "\\left\\langle x \\right\\rangle",
+   true
+  ],
+  [
+   "\\Bigg( \\bigg( \\Big( \\big( x \\big) \\Big) \\bigg) \\Bigg)",
+   true
+  ],
+  [
+   "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+   true
+  ],
+  [
+   "\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}",
+   true
+  ],
+  [
+   "\\begin{vmatrix} a \\end{vmatrix}",
+   true
+  ],
+  [
+   "\\begin{matrix} a & b \\end{matrix}",
+   true
+  ],
+  [
+   "\\begin{smallmatrix} a & b \\end{smallmatrix}",
+   true
+  ],
+  [
+   "\\begin{cases} 1 & x > 0 \\\\ 0 & \\text{otherwise} \\end{cases}",
+   true
+  ],
+  [
+   "\\begin{aligned} a &= b + c \\\\ &= d \\end{aligned}",
+   true
+  ],
+  [
+   "\\begin{array}{c|l} a & b \\\\ \\hline c & d \\end{array}",
+   true
+  ],
+  [
+   "\\begin{align} x &= 1 \\\\ y &= 2 \\end{align}",
+   true
+  ],
+  [
+   "\\begin{gather} a \\\\ b \\end{gather}",
+   true
+  ],
+  [
+   "\\begin{equation} E = mc^2 \\end{equation}",
+   true
+  ],
+  [
+   "\\begin{CD} A @>a>> B \\end{CD}",
+   true
+  ],
+  [
+   "\\hat{x} \\bar{y} \\vec{v} \\tilde{n} \\dot{a} \\ddot{b} \\acute{e} \\grave{e} \\breve{u} \\check{c}",
+   true
+  ],
+  [
+   "\\widehat{abc} \\widetilde{xyz} \\overline{AB} \\underline{CD}",
+   true
+  ],
+  [
+   "\\overbrace{a+b}^{n} \\underbrace{c+d}_{m}",
+   true
+  ],
+  [
+   "\\overrightarrow{AB} \\overleftarrow{CD} \\overleftrightarrow{EF} \\xrightarrow{f} \\xleftarrow[g]{h}",
+   true
+  ],
+  [
+   "\\alpha \\beta \\gamma \\Gamma \\delta \\Delta \\epsilon \\varepsilon \\pi \\Pi \\sigma \\Sigma \\omega \\Omega \\phi \\varphi",
+   true
+  ],
+  [
+   "\\mathbb{R} \\mathcal{L} \\mathfrak{g} \\mathscr{F} \\mathbf{x} \\mathit{y} \\mathrm{d} \\mathsf{s} \\mathtt{t} \\boldsymbol{\\beta}",
+   true
+  ],
+  [
+   "\\leq \\geq \\neq \\approx \\equiv \\sim \\simeq \\propto \\infty \\partial \\nabla \\forall \\exists \\in \\notin \\subset \\cup \\cap \\emptyset",
+   true
+  ],
+  [
+   "\\to \\rightarrow \\Rightarrow \\leftrightarrow \\Leftrightarrow \\mapsto \\implies \\iff \\uparrow \\downarrow",
+   true
+  ],
+  [
+   "\\cdot \\times \\div \\pm \\mp \\circ \\bullet \\star \\ast \\oplus \\otimes",
+   true
+  ],
+  [
+   "\\ldots \\cdots \\vdots \\ddots",
+   true
+  ],
+  [
+   "a \\, b \\: c \\; d \\quad e \\qquad f \\! g",
+   true
+  ],
+  [
+   "\\color{red}{x} + \\textcolor{blue}{y}",
+   true
+  ],
+  [
+   "\\colorbox{yellow}{x}",
+   true
+  ],
+  [
+   "\\fcolorbox{red}{yellow}{x}",
+   true
+  ],
+  [
+   "\\boxed{x}",
+   true
+  ],
+  [
+   "\\cancel{x} \\bcancel{y} \\xcancel{z} \\sout{w}",
+   true
+  ],
+  [
+   "\\operatorname{argmax}_x f(x)",
+   true
+  ],
+  [
+   "\\sin \\cos \\tan \\log \\ln \\exp \\max \\min \\sup \\inf \\det",
+   true
+  ],
+  [
+   "\\tiny a \\small b \\normalsize c \\large d \\Large e \\LARGE f \\huge g \\Huge h",
+   true
+  ],
+  [
+   "\\displaystyle \\sum x \\textstyle \\sum y \\scriptstyle z \\scriptscriptstyle w",
+   true
+  ],
+  [
+   "\\rule{1em}{2pt}",
+   true
+  ],
+  [
+   "\\phantom{x} \\hphantom{y} \\vphantom{z}",
+   true
+  ],
+  [
+   "\\overset{!}{=} \\underset{x}{\\arg\\min} \\stackrel{def}{=}",
+   true
+  ],
+  [
+   "\\textbf{bold} \\textit{it} \\texttt{tt} \\textsf{sf} \\textrm{rm} \\emph{em}",
+   true
+  ],
+  [
+   "\\text{</span><script>alert(1)</script>}",
+   true
+  ],
+  [
+   "\\mathrel{\\vcenter{\\hbox{x}}}",
+   true
+  ],
+  [
+   "\\raisebox{0.5em}{x}",
+   true
+  ],
+  [
+   "\\kern1em x \\hspace{2em} y \\mspace{3mu}",
+   true
+  ],
+  [
+   "\\not= \\not\\in",
+   true
+  ],
+  [
+   "f'(x) f''(x)",
+   true
+  ],
+  [
+   "x^{y^{z^{w}}}",
+   true
+  ],
+  [
+   "{}_n C_k",
+   true
+  ],
+  [
+   "\\pmod{p} \\bmod q \\pod{r}",
+   true
+  ],
+  [
+   "\\%\\ \\#\\ \\&\\ \\$\\ \\_",
+   true
+  ],
+  [
+   "\\{ \\} \\lbrace \\rbrace \\lvert x \\rvert \\| \\lVert",
+   true
+  ],
+  [
+   "\\tag{1} x = y",
+   true
+  ],
+  [
+   "\\href{javascript:alert(1)}{x}",
+   true
+  ],
+  [
+   "\\url{https://example.com}",
+   true
+  ],
+  [
+   "\\includegraphics{x.png}",
+   true
+  ],
+  [
+   "\\htmlStyle{color:red}{x}",
+   true
+  ],
+  [
+   "\\ce{H2O}",
+   true
+  ],
+  [
+   "\\angl{x}",
+   true
+  ],
+  [
+   "\\llbracket x \\rrbracket",
+   true
+  ],
+  [
+   "\\sqrt{\\sqrt{\\sqrt{x}}}",
+   true
+  ],
+  [
+   "\\frac{\\frac{a}{b}}{\\frac{c}{d}}",
+   true
+  ],
+  [
+   "\\overline{\\underline{x}}",
+   true
+  ],
+  [
+   "\\intop \\smallint \\iiint \\oiint \\oiiint",
+   true
+  ],
+  [
+   "\\lfloor x \\rfloor \\lceil y \\rceil",
+   true
+  ],
+  [
+   "\\vert x \\Vert",
+   true
+  ],
+  [
+   "\\checkmark \\dagger \\ddagger \\S \\P \\copyright",
+   true
+  ],
+  [
+   "\\mathllap{x} \\mathrlap{y} \\mathclap{z}",
+   true
+  ],
+  [
+   "\\substack{a \\\\ b}",
+   true
+  ],
+  [
+   "\\sum\\limits_{i} \\int\\nolimits_0",
+   true
+  ],
+  [
+   "\\verb|x^2|",
+   true
+  ],
+  [
+   "\\char`a",
+   true
+  ],
+  [
+   "\\def\\foo{x}\\foo",
+   true
+  ],
+  [
+   "\\newcommand{\\bar}{y} \\bar",
+   true
+  ],
+  [
+   "\\gdef\\frac{z}\\frac",
+   true
+  ],
+  [
+   "\\minuso \\Set{x}",
+   true
+  ],
+  [
+   "\\ang{30}",
+   true
+  ]
+ ]
+}

@@ -1,0 +1,118 @@
+{
+  "_comment": "Source keys: the SHA-256 of each drawn fence's (```mermaid, ```vega-lite / ```vegalite, ```wirelith) normalized source, whatever its language. Two Markdown parsers that read a fence differently inside a list item or a block quote must still arrive at the same key, and these cases pin that.",
+  "cases": [
+    {
+      "name": "top-level",
+      "markdown": "# T\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+      "keys": [
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4"
+      ]
+    },
+    {
+      "name": "crlf",
+      "markdown": "# T\r\n\r\n```mermaid\r\nflowchart LR\r\n  A --> B\r\n```\r\n",
+      "keys": [
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4"
+      ]
+    },
+    {
+      "name": "in a list item",
+      "markdown": "- item\n\n  ```mermaid\n  flowchart TD\n    A --> B\n  ```\n",
+      "keys": [
+        "1222fd6d86478178206dac9eea28f829446066311c6af339350b4241806259fe"
+      ]
+    },
+    {
+      "name": "in a blockquote",
+      "markdown": "> ```mermaid\n> sequenceDiagram\n>   Alice->>Bob: Hi\n> ```\n",
+      "keys": [
+        "9b342527ce60195722e13d9fbd1876212221f8acc9ff6539e0c1cfdf8ddd1e65"
+      ]
+    },
+    {
+      "name": "blank lines around the source",
+      "markdown": "```mermaid\n\nflowchart LR\n  A --> B\n\n\n```\n",
+      "keys": [
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4"
+      ]
+    },
+    {
+      "name": "info string case and extra words",
+      "markdown": "```Mermaid  title=\"x\"\ngraph TD\n  A-->B\n```\n",
+      "keys": [
+        "a3077463f524fd566d5f226e0f049d007fdc1f177e991f84e6404cfe181150ae"
+      ]
+    },
+    {
+      "name": "tilde fence",
+      "markdown": "~~~mermaid\ngantt\n  dateFormat YYYY-MM-DD\n~~~\n",
+      "keys": [
+        "e13233b485e9095485f96ac8760529134745f21bb22e7e82306dd1a55542ec9d"
+      ]
+    },
+    {
+      "name": "init directive and comment",
+      "markdown": "```mermaid\n%%{init: {\"theme\": \"forest\"}}%%\nerDiagram\n  %% note\n  A ||--o{ B : has\n```\n",
+      "keys": [
+        "f2cb13016c8180d8f9a63a7052f30e2ff9ebd0b43831f53c5e53896f7f7d9ee1"
+      ]
+    },
+    {
+      "name": "not a diagram",
+      "markdown": "```js\nconst x = 1\n```\n\n```mermaidx\nflowchart LR\n```\n",
+      "keys": []
+    },
+    {
+      "name": "two fences, same source",
+      "markdown": "```mermaid\nflowchart LR\n  A --> B\n```\n\ntext\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+      "keys": [
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4",
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4"
+      ]
+    },
+    {
+      "name": "blank line inside a list item's fence",
+      "markdown": "- item\n\n  ```mermaid\n  flowchart TD\n\n    A --> B\n  ```\n",
+      "keys": [
+        "c542475fab3b2617fd4455edb18a1176a2ef8e77bbb17c32faf594806d5e6019"
+      ]
+    },
+    {
+      "name": "blank line inside a quoted fence",
+      "markdown": "> ```mermaid\n> flowchart TD\n>\n>   A --> B\n> ```\n",
+      "keys": [
+        "c542475fab3b2617fd4455edb18a1176a2ef8e77bbb17c32faf594806d5e6019"
+      ]
+    },
+    {
+      "name": "unicode",
+      "markdown": "```mermaid\nflowchart LR\n  A[été → 日本] --> B\n```\n",
+      "keys": [
+        "e0165f68b96f797993b44080bf127db49ae4c70443521329ee00f59f51b8fc9d"
+      ]
+    },
+    {
+      "name": "a vega-lite chart",
+      "markdown": "```vega-lite\n{\"mark\": \"bar\", \"data\": {\"values\": [{\"a\": 1}]}}\n```\n",
+      "keys": [
+        "09cc47706664084cd1298fab693f9a9312035a7cfdead18c3124ae426348451d"
+      ]
+    },
+    {
+      "name": "the vegalite alias in a list item, a mermaid fence, and a plain vega fence (not drawn)",
+      "markdown": "- item\n\n  ```VegaLite\n  {\n    \"mark\": \"line\",\n    \"data\": {\"values\": [{\"x\": 1, \"y\": 2}]}\n  }\n  ```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n```vega\n{\"marks\": []}\n```\n",
+      "keys": [
+        "50996b480976a994190a6b02def5cd635d376f28c03f9c7a1a19e6ac1228cbc1",
+        "e07394221b261392d5bdb2f23bd063207925a4689b5271ddba5a07b0da56dfd4"
+      ]
+    },
+    {
+      "name": "a wirelith wireframe in a quote and at top level (one source, one key), and a ```wireframe fence (no alias: not drawn)",
+      "markdown": "> ```wirelith\n> screen \"Home\" phone #home\n>   h1 \"Hello\"\n>   button \"Save\" primary\n> ```\n\n```Wirelith\nscreen \"Home\" phone #home\n  h1 \"Hello\"\n  button \"Save\" primary\n```\n\n```wireframe\nscreen \"Home\"\n```\n",
+      "keys": [
+        "11e389fd6dea14209bea14c3bf8bd7fb506677d3ce9ea19d4114ba45c9020cba",
+        "11e389fd6dea14209bea14c3bf8bd7fb506677d3ce9ea19d4114ba45c9020cba"
+      ]
+    }
+  ]
+}

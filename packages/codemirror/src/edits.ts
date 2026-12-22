@@ -65,7 +65,7 @@ export const ownEdit = Annotation.define<boolean>();
 
 /**
  * Anything spelled like a marker, with the guard before it. This is the
- * shape `@aquamark/core` recognises (spec 4.1 and 4.6). It is used only to
+ * shape `@micadocs/core` recognises (spec 4.1 and 4.6). It is used only to
  * drop markers from text crossing the clipboard, where a fragment may hold
  * one marker of a pair, so pairing does not apply.
  */

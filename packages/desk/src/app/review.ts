@@ -9,7 +9,7 @@
  * below goes through the open document's version check.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   markers,
   review,
   threads,
@@ -23,7 +23,7 @@ import {
   type SuggestionShape,
   type ThreadDecision,
   type ThreadShape,
-} from "@aquamark/core";
+} from "@micadocs/core";
 import type { OpenDocument } from "./session.js";
 
 /** One claim on a comment that is live now (spec 8.4): who holds it, and until when. */
@@ -162,9 +162,9 @@ export function drawnStatus(v: ThreadView): "open" | "resolved" | "accepted" | "
 export function documentWriter(doc: OpenDocument): review.DocumentWriter {
   return {
     async apply(edit) {
-      if (doc.text !== edit.before) throw new AquaMarkError("stale_document", `${edit.path} changed after the edit was planned; nothing was written`);
+      if (doc.text !== edit.before) throw new MicaDocsError("stale_document", `${edit.path} changed after the edit was planned; nothing was written`);
       const outcome = await doc.save(edit.after);
-      if (!outcome.ok) throw new AquaMarkError("stale_document", `${edit.path} changed on disk; nothing was written`);
+      if (!outcome.ok) throw new MicaDocsError("stale_document", `${edit.path} changed on disk; nothing was written`);
     },
     async rollback(edit) {
       try {
@@ -194,7 +194,45 @@ function target(ctx: ActionContext): review.DocumentTarget {
   return { path: ctx.doc.path, text: ctx.doc.text };
 }
 
-/** The review actions, each a single call to core. */
+/**
+ * Give suggestions that were typed into a document their records. `doc` is
+ * the document as its file holds it, with their markers, written by core's
+ * own placement, in it. For each of `tokens` that is a suggestion in that
+ * text and has no thread line yet, this appends the `anchor` line a
+ * suggestion made through `review.addSuggestion` gets, under the person's
+ * name: the old text (the new text of an insertion), the heading above it
+ * and its shape. Returns the tokens that have a record now: those it wrote
+ * one for, and those that had one already. Throws `ambiguous_sidecar` when
+ * more than one comments folder claims the document, having written
+ * nothing.
+ */
+async function recordTyped(ctx: { store: FileStore; doc: { path: string; text: string }; actor: Actor; now?: () => Date }, tokens: Iterable<string>): Promise<string[]> {
+  const text = ctx.doc.text;
+  const starts = new Map<string, number>();
+  for (const segment of markers.scan(text).segments) if (!starts.has(segment.token)) starts.set(segment.token, segment.start);
+  const typed = [...new Set(tokens)].filter((token) => starts.has(token) && markers.shape(text, token) !== null);
+  if (typed.length === 0) return [];
+  const sidecar = await threads.ensureSidecar(ctx.store, ctx.doc.path);
+  const known = new Set((await threads.readThreads(ctx.store, sidecar)).threads.map((t) => t.token));
+  const recorded: string[] = [];
+  for (const token of typed) {
+    if (!known.has(token)) {
+      const shaped = markers.shape(text, token) as SuggestionShape;
+      const quote = shaped.kind === "insert" ? shaped.inserted : shaped.deleted;
+      const anchor = {
+        kind: "anchor",
+        quote: review.clip(markers.strip(quote), threads.LIMITS.quote),
+        heading: review.clip(review.headingAt(text, starts.get(token) as number), threads.LIMITS.heading),
+        shape: shaped.kind,
+      };
+      await review.appendLines({ store: ctx.store, now: ctx.now }, sidecar, token, ctx.actor, [anchor]);
+    }
+    recorded.push(token);
+  }
+  return recorded;
+}
+
+/** The review actions, each a single call to core but the last. */
 export const actions = {
   comment: (ctx: ActionContext, range: Range, body: string) => review.addComment(env(ctx), target(ctx), ctx.actor, range, body),
   suggest: (ctx: ActionContext, range: Range, replacement: string, body?: string | null) =>
@@ -206,6 +244,7 @@ export const actions = {
   reject: (ctx: ActionContext, token: string) => review.reject(env(ctx), target(ctx), ctx.actor, token),
   /** Append the conflict copies' missing lines to `comments.jsonl`. Returns how many. */
   mergeCopies: (store: FileStore, sidecar: SidecarRef) => threads.mergeConflictCopies(store, sidecar),
+  recordTyped,
 };
 
 /** Words for a refusal from core, without file content. */
@@ -240,6 +279,8 @@ export function refusalText(err: unknown): string {
       return "Select the text first.";
     case "inside_suggestion":
       return "That text is already inside a suggestion. Decide that one first.";
+    case "nested":
+      return "While suggesting, an edit cannot go inside someone else's suggestion or across the edge of one. Decide that suggestion first.";
     case "inside_code_block":
       return "A review mark cannot go inside a code block.";
     case "inside_front_matter":

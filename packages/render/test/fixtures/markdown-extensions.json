@@ -1,0 +1,86 @@
+{
+  "_comment": "Callouts, footnotes and table-cell checkboxes, as every reader must find them. `alerts`: one entry per block quote in document order (outer before inner), the callout type in lower case or null for a plain quote. `footnotes.order`: the labels of referenced footnotes in numbering order (by first reference). `footnotes.undefined`: labels written as [^label] with no definition, in order of appearance, each once. `footnotes.unused`: labels defined but never referenced, in order of definition. Labels are matched exactly (case-sensitive) and hold no white space. `table_tasks`: a table-cell checkbox is a cell whose source, padding trimmed, starts with `[ ]`, `[x]` or `[X]` followed by a space, a tab or the cell's end. `cells` gives every row of the one table (header first), one entry per cell: false (an open box), true (a ticked box) or null (no box).",
+  "cases": [
+    {
+      "name": "each alert type",
+      "markdown": "> [!NOTE]\n> a\n\n> [!TIP]\n> b\n\n> [!IMPORTANT]\n> c\n\n> [!WARNING]\n> d\n\n> [!CAUTION]\n> e\n",
+      "alerts": ["note", "tip", "important", "warning", "caution"]
+    },
+    {
+      "name": "type is case-insensitive",
+      "markdown": "> [!note]\n> a\n\n> [!Warning]\n> b\n",
+      "alerts": ["note", "warning"]
+    },
+    {
+      "name": "unknown type, a custom title, a space or formatting stay plain quotes",
+      "markdown": "> [!NOTES]\n> a\n\n> [!NOTE] My title\n> b\n\n> [! NOTE]\n> c\n\n> **[!NOTE]**\n> d\n\n> [!<b>NOTE</b>]\n> e\n",
+      "alerts": [null, null, null, null, null]
+    },
+    {
+      "name": "trailing spaces, no space after the bar, marker alone, lazy continuation",
+      "markdown": "> [!NOTE]  \n> a\n\n>[!TIP]\n>b\n\n> [!IMPORTANT]\n\n> [!CAUTION]\nlazy line\n",
+      "alerts": ["note", "tip", "important", "caution"]
+    },
+    {
+      "name": "nested quote and a quote in a list item",
+      "markdown": "> > [!NOTE]\n> > a\n\n- > [!WARNING]\n  > b\n",
+      "alerts": [null, "note", "warning"]
+    },
+    {
+      "name": "a marker inside code is not an alert",
+      "markdown": "```\n> [!NOTE]\n```\n\n    > [!TIP]\n",
+      "alerts": []
+    },
+    {
+      "name": "footnotes numbered by first reference, repeated reference, missing and unused",
+      "markdown": "A[^b] c[^a] d[^b] e[^missing] [^Case]\n\n[^a]: one\n[^b]: two\n    more\n\n[^unused]: x\n[^case]: lower\n",
+      "alerts": [],
+      "footnotes": { "order": ["b", "a"], "undefined": ["missing", "Case"], "unused": ["unused", "case"] }
+    },
+    {
+      "name": "a label with a space is not a reference",
+      "markdown": "x[^a b]\n\n[^a]: one\n",
+      "alerts": [],
+      "footnotes": { "order": [], "undefined": [], "unused": ["a"] }
+    },
+    {
+      "name": "hostile labels stay labels",
+      "markdown": "x[^__proto__] y[^constructor] z[^\"><img>]\n\n[^__proto__]: p\n[^constructor]: c\n[^\"><img>]: h\n",
+      "alerts": [],
+      "footnotes": { "order": ["__proto__", "constructor", "\"><img>"], "undefined": [], "unused": [] }
+    },
+    {
+      "name": "a reference inside code is not a reference",
+      "markdown": "`x[^a]`\n\n[^a]: one\n",
+      "alerts": [],
+      "footnotes": { "order": [], "undefined": [], "unused": ["a"] }
+    }
+  ],
+  "table_tasks": [
+    {
+      "name": "open, ticked and capital boxes, alone or before text",
+      "markdown": "| # | Done | Note |\n| --- | --- | --- |\n| 1 | [ ] | a |\n| 2 | [x] Shipped **ok** | b |\n| 3 | [X] | [ ] later |\n",
+      "cells": [[null, null, null], [null, false, null], [null, true, null], [null, true, false]]
+    },
+    {
+      "name": "a header cell, a tab after the box, and padding",
+      "markdown": "|[x]|  [ ]\tnote  |\n|---|---|\n|a|b|\n",
+      "cells": [[true, false], [null, null]]
+    },
+    {
+      "name": "a link, a reference, a glued bracket, an escape, code and a later box stay as written",
+      "markdown": "| a | b | c | d | e | f |\n| --- | --- | --- | --- | --- | --- |\n| [x](https://e.com) | [x][r] | [x]glued | \\[ ] | `[ ]` | done [ ] |\n\n[r]: https://r.com\n",
+      "cells": [[null, null, null, null, null, null], [null, null, null, null, null, null]]
+    },
+    {
+      "name": "a shortcut reference [x] (a later [x]: definition) is still a box",
+      "markdown": "| a | b |\n| --- | --- |\n| [x] | [X] done |\n\n[x]: https://r.com\n",
+      "cells": [[null, null], [true, true]]
+    },
+    {
+      "name": "not a box: empty brackets, two spaces, another letter",
+      "markdown": "| a | b | c |\n| --- | --- | --- |\n| [] | [  ] | [y] |\n",
+      "cells": [[null, null, null], [null, null, null]]
+    }
+  ]
+}

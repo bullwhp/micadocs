@@ -1,11 +1,11 @@
 {
-  "name": "@aquamark/core",
+  "name": "@micadocs/core",
   "version": "0.2.0",
-  "description": "Markers, threads, recipes, links and the rendering profile of the AquaMark format, as pure functions.",
+  "description": "Markers, threads, recipes, links and the rendering profile of the Mica Markdown format, as pure functions.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aquamark-md/aquamark.git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
     "directory": "packages/core"
   },
   "type": "module",

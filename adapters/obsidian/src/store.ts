@@ -13,7 +13,7 @@
  * then passed through the app's `normalizePath`, injected so that tests need
  * no app.
  */
-import { AquaMarkError, threads, type FileStore } from "@aquamark/core";
+import { MicaDocsError, threads, type FileStore } from "@micadocs/core";
 
 /** What `stat` reports: enough to tell a file from a folder and to read a size. */
 export interface FileStat {
@@ -78,15 +78,15 @@ export function adapterStore(adapter: FileAdapter, normalize: NormalizePath): Fi
       const sub = parts.slice(0, i).join("/");
       const s = await adapter.stat(normalize(sub));
       if (s === null) await adapter.mkdir(normalize(sub));
-      else if (s.type !== "folder") throw new AquaMarkError("not_a_folder", `${sub} is not a folder`);
+      else if (s.type !== "folder") throw new MicaDocsError("not_a_folder", `${sub} is not a folder`);
     }
   };
 
   const writable = async (p: string): Promise<string> => {
     const t = tree(p);
-    if (t === "") throw new AquaMarkError("is_directory", "the root is a folder");
+    if (t === "") throw new MicaDocsError("is_directory", "the root is a folder");
     const s = await adapter.stat(normalize(t));
-    if (s?.type === "folder") throw new AquaMarkError("is_directory", `${t} is a folder`);
+    if (s?.type === "folder") throw new MicaDocsError("is_directory", `${t} is a folder`);
     await mkdirs(parentOf(t));
     return t;
   };
@@ -129,10 +129,10 @@ export function adapterStore(adapter: FileAdapter, normalize: NormalizePath): Fi
     async rename(fromP, toP) {
       const from = tree(fromP);
       const to = tree(toP);
-      if (from === "" || to === "") throw new AquaMarkError("invalid_path", "the root cannot be moved");
-      if (to === from || to.startsWith(from + "/")) throw new AquaMarkError("invalid_path", "cannot move a folder into itself");
-      if ((await adapter.stat(normalize(from))) === null) throw new AquaMarkError("not_found", `${from} does not exist`);
-      if ((await adapter.stat(normalize(to))) !== null) throw new AquaMarkError("exists", `${to} already exists`);
+      if (from === "" || to === "") throw new MicaDocsError("invalid_path", "the root cannot be moved");
+      if (to === from || to.startsWith(from + "/")) throw new MicaDocsError("invalid_path", "cannot move a folder into itself");
+      if ((await adapter.stat(normalize(from))) === null) throw new MicaDocsError("not_found", `${from} does not exist`);
+      if ((await adapter.stat(normalize(to))) !== null) throw new MicaDocsError("exists", `${to} already exists`);
       await mkdirs(parentOf(to));
       await adapter.rename(normalize(from), normalize(to));
     },

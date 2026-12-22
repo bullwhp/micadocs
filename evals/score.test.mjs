@@ -105,7 +105,7 @@ test("tasks: well formed", () => {
 
 test("sidecar: claim and release lines are line kinds of the spec", () => {
   const task = loadTasks().find((t) => t.id === "claim-respected");
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-evals-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-evals-"));
   try {
     const rec = path.join(dir, task.id);
     materialize(task, path.join(rec, "tree"), "2026-11-30T10:00:00Z");
@@ -154,7 +154,7 @@ test("typical-mistakes run fails every task, each for its own reason", () => {
 });
 
 test("doing nothing passes only the task whose right answer is to change nothing", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-evals-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-evals-"));
   try {
     for (const t of loadTasks()) {
       const rec = path.join(dir, t.id);

@@ -7,7 +7,7 @@
  * marker pair would enclose. The write functions apply the range rules, insert
  * markers and throw a `PlacementError` when no placement satisfies spec 5.
  */
-import { AquaMarkError, type PlacedEdit, type PlacementRefusal, type Range } from "../types.js";
+import { MicaDocsError, type PlacedEdit, type PlacementRefusal, type Range } from "../types.js";
 import { GUARD, closeMarker, hasMarkerShape, isToken, markerHits, openMarker, scan } from "../markers/index.js";
 import {
   analyse,
@@ -29,7 +29,7 @@ import {
 } from "./structure.js";
 
 /** Thrown when a Writer cannot place a marker under spec 5. */
-export class PlacementError extends AquaMarkError {
+export class PlacementError extends MicaDocsError {
   readonly reason: PlacementRefusal;
   constructor(reason: PlacementRefusal, message: string) {
     super(reason, message);
@@ -411,7 +411,7 @@ export function suggestionRange(doc: string, range: Range): Range {
 // ---------------------------------------------------------------------------
 
 function checkInputs(doc: string, range: Range, token: string): void {
-  if (typeof doc !== "string") throw new AquaMarkError("invalid_document", "the document is not text");
+  if (typeof doc !== "string") throw new MicaDocsError("invalid_document", "the document is not text");
   if (
     !Number.isInteger(range.start) ||
     !Number.isInteger(range.end) ||
@@ -421,9 +421,9 @@ function checkInputs(doc: string, range: Range, token: string): void {
   ) {
     throw new PlacementError("out_of_bounds", "the range is outside the document");
   }
-  if (!isToken(token)) throw new AquaMarkError("invalid_token", "not a well-formed token");
+  if (!isToken(token)) throw new MicaDocsError("invalid_token", "not a well-formed token");
   if (new RegExp(`<!--/?mica:(?:c|s\\+|s-|s):${token}-->`).test(doc)) {
-    throw new AquaMarkError("token_in_use", "the document already holds markers with this token");
+    throw new MicaDocsError("token_in_use", "the document already holds markers with this token");
   }
 }
 
@@ -563,7 +563,7 @@ function withGuards(s: Structure, math: MathRegion[], placed: PlacedEdit, writte
 /** Spec 5, rule 9: no marker in front matter. */
 function refuseFrontMatter(s: Structure, start: number): void {
   if (inFrontMatter(s.frontMatter, start)) {
-    throw new AquaMarkError("inside_front_matter", "a marker would land in the document's front matter");
+    throw new MicaDocsError("inside_front_matter", "a marker would land in the document's front matter");
   }
 }
 
@@ -575,7 +575,7 @@ function refuseUnclosedTags(s: Structure, positions: number[]): void {
   for (const t of documentTokens(s, true)) {
     if (t.kind !== "unclosed") continue;
     if (positions.some((p) => t.start < p && p <= t.end)) {
-      throw new AquaMarkError("inside_tag", "a marker would land inside a tag that is not closed");
+      throw new MicaDocsError("inside_tag", "a marker would land inside a tag that is not closed");
     }
   }
 }
@@ -605,7 +605,7 @@ function refuseCodeBlocks(s: Structure, positions: number[]): void {
  *   `out_of_bounds` for a bad range, `inside_code_block` when an end lies in
  *   a fenced code block (a `math` fence's content excepted, as the cases
  *   record), `table_structure` when a marker would have to open a table row.
- * @throws AquaMarkError `inside_front_matter` when the range starts in front
+ * @throws MicaDocsError `inside_front_matter` when the range starts in front
  *   matter and does not reach past the body's start (spec 5, rule 9), and
  *   `inside_tag` when an end, or the point, lies after an unclosed tag's `<`
  *   and at or before the end of its block (spec 5, rule 10).
@@ -682,16 +682,16 @@ function refuseTables(s: Structure, w: Span, inserted: string): void {
  *   suggestion (spec 5.6), or another refusal under spec 5: `out_of_bounds`,
  *   `empty_range` when there is nothing to change, `inside_code_block`, and
  *   `table_structure` when the suggestion would cross or break a table.
- * @throws AquaMarkError `inside_front_matter` when the range starts in front
+ * @throws MicaDocsError `inside_front_matter` when the range starts in front
  *   matter (spec 5, rule 9), and `inside_tag` when an end of the widened
  *   range lies after an unclosed tag's `<` and at or before the end of its
  *   block (spec 5, rule 10).
  */
 export function addSuggestion(doc: string, range: Range, replacement: string, token: string): PlacedEdit {
   checkInputs(doc, range, token);
-  if (typeof replacement !== "string") throw new AquaMarkError("invalid_replacement", "the replacement is not text");
+  if (typeof replacement !== "string") throw new MicaDocsError("invalid_replacement", "the replacement is not text");
   if (hasMarkerShape(replacement)) {
-    throw new AquaMarkError("marker_in_text", "the replacement holds a marker");
+    throw new MicaDocsError("marker_in_text", "the replacement holds a marker");
   }
   if (range.start === range.end && replacement === "") {
     throw new PlacementError("empty_range", "there is no text to insert or delete");
@@ -756,7 +756,7 @@ export function addSuggestion(doc: string, range: Range, replacement: string, to
  * (spec 4.2) and is left out too.
  */
 export function unguardedMarkers(doc: string): number[] {
-  if (typeof doc !== "string") throw new AquaMarkError("invalid_document", "the document is not text");
+  if (typeof doc !== "string") throw new MicaDocsError("invalid_document", "the document is not text");
   const hits = markerHits(doc);
   if (hits.length === 0) return [];
   const s = analyse(doc);

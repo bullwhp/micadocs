@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /** The helpers for hosts: following a document that already moved, a document read from an editor, and conflict copies. */
 import { describe, expect, it } from "vitest";
-import { AquaMarkError, type FileStore, type SidecarRef } from "../../src/index.js";
+import { MicaDocsError, type FileStore, type SidecarRef } from "../../src/index.js";
 import {
   conflictCopies,
   followDocument,
@@ -42,7 +42,7 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
   try {
     await p;
   } catch (err) {
-    return err instanceof AquaMarkError ? err.code : "other";
+    return err instanceof MicaDocsError ? err.code : "other";
   }
   return "none";
 }

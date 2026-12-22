@@ -29,11 +29,45 @@ import { nodeStorage, type NodeStorage } from "./node-storage.js";
 import { readName, writeName, MAX_NAME } from "./config.js";
 import { approve, recipeState } from "./recipes.js";
 
-/** The policy for the app's pages. */
+/**
+ * The policy for the app's pages. The browser build carries the same one in
+ * its page (app/hosted/index.html), without `frame-ancestors`, which a page
+ * cannot set for itself.
+ *
+ * Scripts, style sheets, fonts and the chart worker come from this origin
+ * only, and nothing is fetched from any other. What is wider than "this
+ * origin only" is here because the browser tests show a feature needs it:
+ *
+ * - `style-src-attr 'unsafe-inline'`: typeset math, charts, wireframes and
+ *   diagrams are positioned with `style` attributes, each already through
+ *   the sanitizer of the package that drew it.
+ * - `style-src-elem 'unsafe-inline'`: the diagram library lays a diagram
+ *   out under a style element of its own, and each drawn diagram carries
+ *   its sheet as a style element, cut down by the sanitizer to rules for
+ *   that drawing alone. Nothing else in the app needs it: the editor's own
+ *   generated styles are constructed sheets in its shadow root.
+ * - `worker-src 'self'`: charts are compiled in a worker, a file of the app.
+ * - `img-src blob:`: images of the folder are shown from object URLs the
+ *   page makes, and a drawing is saved as a picture through one.
+ * - `trusted-types`: with `require-trusted-types-for 'script'`, a string is
+ *   parsed as HTML or started as a worker only through one of the policies
+ *   named, and each name can be used once. `micadocs-desk-render` passes
+ *   the renderer's HTML and `micadocs-desk-worker` the chart worker's
+ *   address (src/app). `micadocs-render`, `micadocs-diagrams` and
+ *   `micadocs-editor` are the packages' own, each for the markup that
+ *   package hands a parser. `dompurify` is made by the diagram library's
+ *   own copy of the sanitizing library. `default` passes text with no
+ *   markup in it, set as an element's content, and nothing else
+ *   (src/app/trusted.ts).
+ *
+ * `script-src` has no `'unsafe-inline'` and no `'unsafe-eval'`.
+ */
 export const APP_POLICY = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
+  "style-src-elem 'self' 'unsafe-inline'",
+  "style-src-attr 'unsafe-inline'",
   "img-src 'self' blob:",
   "connect-src 'self'",
   "font-src 'self'",
@@ -41,15 +75,15 @@ export const APP_POLICY = [
   "form-action 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "worker-src 'none'",
+  "worker-src 'self'",
   "require-trusted-types-for 'script'",
-  "trusted-types 'none'",
+  "trusted-types micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default",
 ].join("; ");
 
 /** The policy for anything else: nothing runs, nothing loads, nothing frames it. */
 export const DATA_POLICY = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
-export const COOKIE = "aquamark_desk";
+export const COOKIE = "micadocs_desk";
 /** Most bytes a request body may hold: a document's bound plus room. */
 export const MAX_BODY = 5 * 1024 * 1024;
 
@@ -60,6 +94,7 @@ const STATIC_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
 };
 

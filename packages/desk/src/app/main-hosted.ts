@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: MIT
 /**
- * The hosted app: static files on a website. The browser itself opens a
+ * The browser build: static files on a website. The browser itself opens a
  * folder on the person's machine through the File System Access interface;
  * nothing is uploaded and nothing is requested from any other origin.
  */
 import { handleStorage } from "../storage/handle.js";
+import { assets } from "./assets.js";
 import { ask } from "./dialogs.js";
 import { h, replace } from "./dom.js";
 import type { Host } from "./host.js";
 import { getPref, setPref } from "./prefs.js";
-import { LOCAL_COMMAND, ReviewApp } from "./review-app.js";
+import { LOCAL_COMMAND, LOCAL_COMMAND_NEEDS, ReviewApp } from "./review-app.js";
 import { copySample } from "./sample.js";
+import { setupPage } from "./page.js";
 import "./styles.css";
 
 interface DirectoryPicker {
   showDirectoryPicker?: (options?: { mode?: "read" | "readwrite"; id?: string }) => Promise<FileSystemDirectoryHandle>;
 }
 
-export { LOCAL_COMMAND };
+export { LOCAL_COMMAND, LOCAL_COMMAND_NEEDS };
 
 /** The folder in the browser's own storage that holds the person's copy of the sample. */
-export const SAMPLE_FOLDER = "aquamark-sample";
+export const SAMPLE_FOLDER = "micadocs-sample";
 
 export function canOpenFolder(): boolean {
   return typeof (globalThis as DirectoryPicker).showDirectoryPicker === "function";
@@ -53,14 +55,20 @@ async function isEmpty(dir: FileSystemDirectoryHandle): Promise<boolean> {
 
 export function firstScreen(root: HTMLElement): void {
   const status = h("p", { class: "start-status", role: "status" });
-  const back = (): void => firstScreen(root);
+  let running: ReviewApp | null = null;
+  // Leaving a folder stops its app first, so its timers end and the addresses it made for images are freed.
+  const back = (): void => {
+    running?.stop();
+    firstScreen(root);
+  };
 
   const openFolder = async (): Promise<void> => {
     try {
       const picker = (globalThis as DirectoryPicker).showDirectoryPicker;
       if (!picker) return;
-      const dir = await picker({ mode: "readwrite", id: "aquamark-desk" });
-      await new ReviewApp(hostFor(dir, dir.name, back), root).start();
+      const dir = await picker({ mode: "readwrite", id: "micadocs-desk" });
+      running = new ReviewApp(hostFor(dir, dir.name, back), root);
+      await running.start();
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
       status.textContent = "The folder could not be opened. Nothing was read or written.";
@@ -84,9 +92,9 @@ export function firstScreen(root: HTMLElement): void {
       }
       const storage = handleStorage(dir);
       if (await isEmpty(dir)) await copySample(storage);
-      const app = new ReviewApp(hostFor(dir, "Sample folder (kept in this browser)", back), root);
-      await app.start();
-      await app.openDocument("Welcome.md");
+      running = new ReviewApp(hostFor(dir, "Sample folder (kept in this browser)", back), root);
+      await running.start();
+      await running.openDocument("Welcome.md");
     } catch {
       status.textContent = "The sample could not be set up in this browser's storage.";
     }
@@ -102,7 +110,7 @@ export function firstScreen(root: HTMLElement): void {
     h(
       "main",
       { class: "start" },
-      h("h1", {}, "AquaMark review"),
+      h("h1", {}, "Mica Docs review"),
       h("p", { class: "lede" }, "Review a folder of Markdown documents: comment, suggest changes, resolve threads and check links, all in plain files."),
       h("p", { class: "privacy" }, "Your files stay on your computer: the browser opens them directly, and nothing is uploaded."),
       h("div", { class: "start-actions" }, ...actions),
@@ -115,9 +123,10 @@ export function firstScreen(root: HTMLElement): void {
               "p",
               {},
               sample
-                ? "This browser cannot open a folder from a web page, but you can try the sample, which lives in the browser's own storage. To review a folder on your computer, run the local app instead:"
-                : "This browser can neither open a folder from a web page nor keep the sample. To review a folder on your computer, run the local app instead:",
+                ? "This browser cannot open a folder from a web page, but you can try the sample, which lives in the browser's own storage. To review a folder on your computer, run the local app instead."
+                : "This browser can neither open a folder from a web page nor keep the sample. To review a folder on your computer, run the local app instead.",
             ),
+            h("p", {}, "In a checkout of the project, after ", h("code", {}, LOCAL_COMMAND_NEEDS), ":"),
             h("pre", {}, h("code", {}, LOCAL_COMMAND)),
           ),
       sample ? h("p", { class: "start-note" }, "The sample is a few short documents about an invented project. Your copy of it stays in this browser.") : null,
@@ -127,4 +136,7 @@ export function firstScreen(root: HTMLElement): void {
 }
 
 const root = document.getElementById("app");
-if (root) firstScreen(root);
+if (root) {
+  setupPage(assets);
+  firstScreen(root);
+}

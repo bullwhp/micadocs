@@ -4,7 +4,7 @@
  * accept and reject, end to end through the document and its sidecar.
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   markers,
   review,
   threads,
@@ -16,7 +16,7 @@ import {
   type SidecarRef,
   type SuggestionKind,
   type ThreadShape,
-} from "@aquamark/core";
+} from "@micadocs/core";
 import { findQuote } from "./text.js";
 import {
   UsageError,
@@ -225,7 +225,7 @@ function checkBody(body: unknown, required: boolean): string | null {
   }
   if (typeof body !== "string" || body.trim() === "") throw new UsageError("usage", "the body is empty");
   if (threads.codePointLength(body) > threads.LIMITS.body) {
-    throw new AquaMarkError("body_too_long", `the body is over ${threads.LIMITS.body} characters`);
+    throw new MicaDocsError("body_too_long", `the body is over ${threads.LIMITS.body} characters`);
   }
   return body;
 }
@@ -405,7 +405,7 @@ export async function claimComment(ws: Workspace, options: ClaimOptions): Promis
   if (typeof options.comment !== "string" || options.comment === "") throw new UsageError("usage", "a comment id is required (--comment)");
   const { doc, sidecar, folded } = await loadSidecarThreads(ws, options.doc);
   const thread = folded.threads.find((t) => t.comments.some((c) => c.id === options.comment));
-  if (!sidecar || !thread) throw new AquaMarkError("comment_not_found", `no comment with this id in the threads of ${doc}`);
+  if (!sidecar || !thread) throw new MicaDocsError("comment_not_found", `no comment with this id in the threads of ${doc}`);
   const ids = await appendLines(ws, sidecar, thread.token, actor, [{ kind: "claim", of: options.comment, ttl_s: ttl }]);
   const claim = ids[0] as string;
   // Read back: the holder is decided by every claim in the file now, ours included.
@@ -440,9 +440,9 @@ export async function releaseClaim(ws: Workspace, options: ReleaseOptions): Prom
   const { doc, sidecar, folded } = await loadSidecarThreads(ws, options.doc);
   const thread = folded.threads.find((t) => t.claims.some((c) => c.id === options.claim));
   const claim = thread?.claims.find((c) => c.id === options.claim);
-  if (!sidecar || !thread || !claim) throw new AquaMarkError("claim_not_found", `no claim with this id in the threads of ${doc}`);
+  if (!sidecar || !thread || !claim) throw new MicaDocsError("claim_not_found", `no claim with this id in the threads of ${doc}`);
   if (claim.actor.name !== actor.name || (claim.actor.via ?? null) !== (actor.via ?? null)) {
-    throw new AquaMarkError("not_claimant", "only the actor that made a claim may release it");
+    throw new MicaDocsError("not_claimant", "only the actor that made a claim may release it");
   }
   const now = nowOf(ws);
   const start = threads.parseTimestamp(claim.ts);

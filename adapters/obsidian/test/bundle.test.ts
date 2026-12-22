@@ -12,7 +12,7 @@ const builtins = new Set([...builtinModules, ...builtinModules.map((m) => `node:
 
 describe("bundle", () => {
   it("builds main.js with only the app's own modules as externals", async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-bundle-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-bundle-"));
     try {
       const outfile = path.join(dir, "main.js");
       const result = await esbuild.build(options({ outfile, metafile: true, logLevel: "silent" }));
@@ -37,7 +37,7 @@ describe("bundle", () => {
       expect(imported).toContain("@codemirror/state");
       expect(imported).toContain("@codemirror/view");
 
-      // @aquamark/codemirror and @aquamark/core are bundled.
+      // @micadocs/codemirror and @micadocs/core are bundled.
       const inputs = Object.keys(out.inputs);
       expect(inputs.some((i) => /(^|\/)packages\/codemirror\//.test(i))).toBe(true);
       expect(inputs.some((i) => /(^|\/)packages\/core\//.test(i))).toBe(true);

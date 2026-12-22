@@ -70,7 +70,9 @@ jobs:
 
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    # Off until the registry scope and its trusted publisher are set up: a
+    # maintainer sets the repository variable PUBLISHING_ENABLED to "true".
+    if: github.ref == 'refs/heads/main' && vars.PUBLISHING_ENABLED == 'true'
     runs-on: ubuntu-24.04
     # Long enough for the registry to finish reviewing each new version.
     timeout-minutes: 70
@@ -108,20 +110,20 @@ jobs:
           # Check every archive before publishing any, so a missing or
           # doubled archive stops the release before anything is published.
           for name in "${names[@]}"; do
-            archives=("$PACKS"/aquamark-"$name"-*.tgz)
+            archives=("$PACKS"/micadocs-"$name"-*.tgz)
             if [ "${#archives[@]}" -ne 1 ]; then
               echo "expected one archive for $name, found ${#archives[@]}"
               exit 1
             fi
             # The name comes from the archive itself, so what is published
             # is exactly what the build job packed and checked.
-            if [ "$(tar -xOzf "${archives[0]}" package/package.json | jq -r .name)" != "@aquamark/$name" ]; then
+            if [ "$(tar -xOzf "${archives[0]}" package/package.json | jq -r .name)" != "@micadocs/$name" ]; then
               echo "archive for $name names another package"
               exit 1
             fi
           done
           for name in "${names[@]}"; do
-            archives=("$PACKS"/aquamark-"$name"-*.tgz)
+            archives=("$PACKS"/micadocs-"$name"-*.tgz)
             tarball=${archives[0]}
             pkg=$(tar -xOzf "$tarball" package/package.json | jq -r .name)
             version=$(tar -xOzf "$tarball" package/package.json | jq -r .version)

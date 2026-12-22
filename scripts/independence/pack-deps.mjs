@@ -22,7 +22,7 @@ if (!dest) {
 fs.mkdirSync(dest, { recursive: true });
 
 const listed = JSON.parse(
-  execFileSync("pnpm", ["--filter", "@aquamark/mcp", "list", "--prod", "--depth", "Infinity", "--json"], { encoding: "utf8" }),
+  execFileSync("pnpm", ["--filter", "@micadocs/mcp", "list", "--prod", "--depth", "Infinity", "--json"], { encoding: "utf8" }),
 );
 const wanted = new Map();
 function walk(deps) {

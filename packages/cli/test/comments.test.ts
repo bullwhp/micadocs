@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, describe, expect, it } from "vitest";
-import { memoryStore } from "@aquamark/core/threads";
-import type { FileStore } from "@aquamark/core";
+import { memoryStore } from "@micadocs/core/threads";
+import type { FileStore } from "@micadocs/core";
 import * as ops from "../src/ops/index.js";
 import { run, sandbox, spawnCli, threadLines, type Sandbox } from "./helpers.js";
 

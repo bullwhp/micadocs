@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en" data-trusted-types="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self'; require-trusted-types-for 'script'; trusted-types micadocs-diagrams dompurify test-page default"
+    />
+    <title>Diagrams, under Trusted Types with a narrow default policy</title>
+  </head>
+  <body>
+    <div id="root" style="width: 720px"></div>
+    <script type="module" src="./harness.ts"></script>
+  </body>
+</html>

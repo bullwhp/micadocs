@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, describe, expect, it } from "vitest";
-import { markers, threads } from "@aquamark/core";
+import { markers, threads } from "@micadocs/core";
 import * as ops from "../src/ops/index.js";
 import { run, sandbox, type Sandbox } from "./helpers.js";
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The sample folder (packages/desk/sample), bundled into the hosted app as
+ * The sample folder (packages/desk/sample), bundled into the browser build as
  * text, for "Try the sample": it is copied into the browser's own storage
  * and reviewed there like any folder. The people and project are invented.
  */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * In a real browser, under the hosted app's content security policy: the
+ * In a real browser, under the browser build's content security policy: the
  * storage contract against the origin-private file system, and the app on a
  * document, with no request to another origin and no policy violation.
  */
@@ -25,7 +25,7 @@ afterAll(async () => {
 });
 
 describe("in the browser", () => {
-  it("the harness page has the hosted app's content security policy", async () => {
+  it("the harness page has the browser build's content security policy", async () => {
     const csp = (html: string) => /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1];
     const hosted = await fs.readFile(new URL("../app/hosted/index.html", import.meta.url), "utf8");
     const harness = await fs.readFile(new URL("./pages/index.html", import.meta.url), "utf8");
@@ -37,16 +37,20 @@ describe("in the browser", () => {
     const w = await watchedPage(served.origin);
     await w.page.goto(`${served.origin}/index.html#contract`);
     await w.page.evaluate(() => {
-      const style = document.createElement("style");
-      style.textContent = "body { color: red }";
-      document.head.append(style);
       const img = document.createElement("img");
       img.src = "http://example.invalid/x.png";
       document.body.append(img);
+      // Trusted Types refuse markup from a string, and the watcher hears of that too.
+      try {
+        document.body.insertAdjacentHTML("beforeend", "<b>x</b>");
+      } catch {
+        // Refused, as it should be.
+      }
     });
     await w.page.waitForTimeout(200);
-    expect(w.violations.some((v) => v.startsWith("style-src"))).toBe(true);
+    expect(w.violations.some((v) => v.startsWith("require-trusted-types-for"))).toBe(true);
     expect(w.violations.some((v) => v.startsWith("img-src"))).toBe(true);
+    expect(await w.page.locator("body > b").count()).toBe(0);
     await w.page.context().close();
   });
 
@@ -70,11 +74,13 @@ describe("in the browser", () => {
     const editorText = await w.page.locator(".cm-content").innerText();
     expect(editorText).toContain("the second week of May");
     expect(editorText).not.toContain("mica:c");
-    const anchor = w.page.locator(".cm-content .am-anchor");
+    const anchor = w.page.locator(".cm-content .cm-comment-anchor");
     expect(await anchor.count()).toBeGreaterThan(0);
     const preview = await w.page.locator(".preview-body").innerText();
     expect(preview).toContain("The launch moves to the second week of May.");
-    expect(preview).toContain("<script>");
+    // A raw script is dropped with what it holds: it is neither drawn nor run.
+    expect(preview).not.toContain("__ran");
+    expect(await w.page.locator(".preview-body script").count()).toBe(0);
     expect(await w.page.evaluate(() => (window as unknown as { __ran?: boolean }).__ran)).toBeUndefined();
     expect(w.violations).toEqual([]);
     expect(w.errors).toEqual([]);

@@ -1,0 +1,65 @@
+{
+  "name": "@micadocs/editor",
+  "version": "0.0.0",
+  "description": "Mica's live-preview Markdown editor as framework-free editor extensions, helpers and stylesheets: the live preview, block previews, tables edited as tables, and comments and suggested changes.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
+    "directory": "packages/editor"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles/tokens.css": "./dist/styles/tokens.css",
+    "./styles/editor.css": "./dist/styles/editor.css",
+    "./styles/blocks.css": "./dist/styles/blocks.css",
+    "./styles/reading.css": "./dist/styles/reading.css",
+    "./styles/recipe-card.css": "./dist/styles/recipe-card.css",
+    "./styles/review.css": "./dist/styles/review.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-styles.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/language-data": "6.5.2",
+    "@codemirror/search": "6.7.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/common": "1.5.7",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.7.2",
+    "@micadocs/codemirror": "workspace:*",
+    "@micadocs/core": "workspace:*",
+    "@micadocs/diagrams": "workspace:*",
+    "@micadocs/render": "workspace:*"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

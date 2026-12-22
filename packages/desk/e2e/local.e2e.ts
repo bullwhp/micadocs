@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * LOCAL mode in a real browser: the server the command starts, with the
+ * The local build in a real browser: the server the command starts, with the
  * built app (run `pnpm build` first), on a temporary folder.
  */
 import fs from "node:fs/promises";
@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDesk, type Desk } from "../src/server/server.js";
-import { closeBrowser, watchedPage, type Watched } from "./browser.js";
+import { closeBrowser, expectMicaLink, watchedPage, type Watched } from "./browser.js";
 
 const appDir = fileURLToPath(new URL("../dist/app", import.meta.url));
 let scratch: string;
@@ -59,13 +59,19 @@ afterAll(async () => {
   if (scratch) await fs.rm(scratch, { recursive: true, force: true });
 });
 
-describe("LOCAL mode", () => {
+describe("the local build", () => {
   it("exchanges the address for a session and shows the folder's documents", async () => {
     await w.page.goto(desk.url);
     expect(new URL(w.page.url()).search).toBe("");
+    // The licence line ahead of the doctype is a comment, and the page is still read in standards mode.
+    expect(await w.page.evaluate(() => document.compatMode)).toBe("CSS1Compat");
     await w.page.getByRole("button", { name: "Launch" }).waitFor();
     await w.page.getByRole("button", { name: "Readme" }).waitFor();
     expect(await w.page.locator(".folder-name").innerText()).toBe("folder");
+  });
+
+  it("offers one plain link to hosted Mica while no document is open, and asks that site for nothing", async () => {
+    await expectMicaLink(w);
   });
 
   it("opens a document, edits it and saves it through the server, asking for a name first", async () => {
@@ -99,10 +105,28 @@ describe("LOCAL mode", () => {
     expect(await fs.readFile(path.join(folder, "notes", "Launch.md"), "utf8")).toBe(theirs);
   });
 
-  it("follows a link in the preview to another document", async () => {
+  it("follows a link in the reading view to another document", async () => {
     await w.page.getByRole("button", { name: "Readme" }).click();
-    await w.page.locator(".preview-body a.preview-doc-link").click();
+    await w.page.locator(".preview-body a.doc-chip-reading").click();
     await expect.poll(async () => w.page.locator("#doc-title").innerText()).toBe("notes/Launch.md");
+  });
+
+  it("follows the same link from the editor, where it is drawn as a chip", async () => {
+    await w.page.getByRole("button", { name: "Readme" }).click();
+    await expect.poll(async () => w.page.locator("#doc-title").innerText()).toBe("Readme.md");
+    await w.page.locator(".cm-content .cm-live-doc-chip, .cm-content [data-doc-id]").first().click();
+    await expect.poll(async () => w.page.locator("#doc-title").innerText()).toBe("notes/Launch.md");
+  });
+
+  it("searches the document with the editor's own panel", async () => {
+    await w.page.locator(".cm-content").click();
+    await w.page.keyboard.press("ControlOrMeta+f");
+    const field = w.page.locator(".cm-search input[name=search]");
+    await field.waitFor();
+    await field.pressSequentially("Owner");
+    await expect.poll(async () => w.page.locator(".cm-content .cm-searchMatch").count()).toBeGreaterThan(0);
+    await w.page.keyboard.press("Escape");
+    await field.waitFor({ state: "detached" });
   });
 
   it("comments on a selection, writing the marker and the thread through the server", async () => {
@@ -134,7 +158,7 @@ describe("LOCAL mode", () => {
 
   it("suggests a change and accepts it", async () => {
     await selectLine("Teams:");
-    await w.page.locator(".doc-tools").getByRole("button", { name: "Suggest" }).click();
+    await w.page.locator(".doc-tools").getByRole("button", { name: "Suggest", exact: true }).click();
     await answer("Teams: twelve teams.", "Suggest");
     const card = w.page.locator("article.thread", { hasText: "Suggested replacement" });
     await card.waitFor();

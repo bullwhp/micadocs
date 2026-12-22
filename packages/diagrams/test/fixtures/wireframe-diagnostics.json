@@ -1,0 +1,84 @@
+{
+  "_comment": "Wireframe (```wirelith) sources and the diagnostics every implementation of the pinned wireframe library must agree on. `expected` lists each diagnostic's code, severity and line (relative to the fence body). Messages are deliberately absent: the library's own message quotes the source. `suggestion`, where present, is the closed-vocabulary word a rebuilt message may offer (\"Did you mean ...\"); a case without one must offer none.",
+  "good": [
+    {
+      "name": "header inside a card",
+      "source": "screen \"Project\"\n  card \"Summary\"\n    header\n      h2 \"Quarterly\"\n    text \"Report\"\n",
+      "expected": []
+    },
+    {
+      "name": "two-screen flow",
+      "source": "wirelith 0.1\n\nscreen \"Sign in\" phone #signin\n  h1 \"Welcome back\"\n  input \"Email\" placeholder=\"you@example.com\"\n  input \"Password\" type=password\n  button \"Sign in\" primary -> #home\n\nscreen \"Home\" phone #home\n  h1 \"Hello, Sam\"\n  list\n    item \"Inbox\" icon=inbox\n    item \"Settings\" icon=settings\n",
+      "expected": []
+    },
+    {
+      "name": "one screen",
+      "source": "screen \"Home\"\n  h1 \"Hello\"\n  button \"Save\" primary\n",
+      "expected": []
+    },
+    {
+      "name": "starter",
+      "source": "screen \"New screen\"\n  h1 \"Title\"\n  text \"Describe the screen here.\"\n  button \"Continue\" primary\n",
+      "expected": []
+    }
+  ],
+  "bad": [
+    {
+      "name": "unknown component",
+      "source": "screen \"Broken\" phone #broken\n  textfield \"Email\"\n",
+      "expected": [
+        {
+          "code": "E201",
+          "severity": "error",
+          "line": 2,
+          "suggestion": "input"
+        }
+      ]
+    },
+    {
+      "name": "unknown component, no suggestion",
+      "source": "screen \"Broken\"\n  zzqqxx \"Email\"\n",
+      "expected": [
+        {
+          "code": "E201",
+          "severity": "error",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "link to nothing",
+      "source": "screen \"A\"\n  button \"Go\" -> #nowhere\n",
+      "expected": [
+        {
+          "code": "E401",
+          "severity": "error",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "unknown attribute value",
+      "source": "screen \"A\"\n  icon x icon=notanicon\n",
+      "expected": [
+        {
+          "code": "W202",
+          "severity": "warning",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "markup in a label",
+      "source": "screen \"<script>alert(1)</script>\"\n  h1 \"<img src=x onerror=alert(1)>\"\n  textfield \"</svg><script>\"\n",
+      "expected": [
+        {
+          "code": "E201",
+          "severity": "error",
+          "line": 3,
+          "suggestion": "input"
+        }
+      ]
+    }
+  ]
+}

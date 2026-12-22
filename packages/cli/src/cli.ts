@@ -10,7 +10,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { AquaMarkError, SPEC_VERSION } from "@aquamark/core";
+import { MicaDocsError, SPEC_VERSION } from "@micadocs/core";
 import * as ops from "./ops/index.js";
 import { PACKAGE_VERSION, PROGRAM_NAME } from "./meta.generated.js";
 
@@ -472,12 +472,12 @@ async function realish(p: string): Promise<string> {
 async function toTree(root: string, cwd: string, p: string): Promise<string> {
   const real = await realish(path.resolve(cwd, p));
   const rel = path.relative(root, real);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) throw new AquaMarkError("outside", "a path is outside the tree root");
+  if (rel.startsWith("..") || path.isAbsolute(rel)) throw new MicaDocsError("outside", "a path is outside the tree root");
   return rel.split(path.sep).join("/");
 }
 
 function fail(io: CliIo, err: unknown, asJson: boolean): number {
-  if (err instanceof AquaMarkError) {
+  if (err instanceof MicaDocsError) {
     const usage = err instanceof ops.UsageError;
     io.stderr(`${PROGRAM_NAME}: ${err.message} [${err.code}]\n`);
     if (usage) io.stderr(`Run '${PROGRAM_NAME} --help' for usage.\n`);

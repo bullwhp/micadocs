@@ -13,7 +13,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(here, "..", "bin", "aquamark-mcp");
+const BIN = path.resolve(here, "..", "bin", "micadocs-mcp");
 const REPO = path.resolve(here, "..", "..", "..");
 const NAME = fs.readFileSync(path.join(REPO, "NAME"), "utf8").trim();
 
@@ -63,7 +63,7 @@ afterEach(async () => {
 
 /** A temporary folder holding `tree/` (the root), `config/` and `outside.md` beside the tree. */
 function sandbox(files: Record<string, string>): { base: string; root: string; config: string; read: (rel: string) => string } {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-mcp-")));
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-mcp-")));
   const root = path.join(base, "tree");
   const config = path.join(base, "config");
   fs.mkdirSync(root);

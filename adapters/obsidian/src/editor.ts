@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The editor side: note edits through @aquamark/codemirror's commands, and
+ * The editor side: note edits through @micadocs/codemirror's commands, and
  * each open editor's thread statuses.
  *
  * `review.ts` plans every note edit with core and hands the host the text
@@ -11,7 +11,7 @@
  * step and passes the extension's edit rule as its own command. Anything else
  * is refused, never patched up.
  */
-import { AquaMarkError } from "@aquamark/core";
+import { MicaDocsError } from "@micadocs/core";
 import {
   acceptSuggestion,
   addComment,
@@ -21,7 +21,7 @@ import {
   threadStatus,
   type CommandResult,
   type ThreadStatus,
-} from "@aquamark/codemirror";
+} from "@micadocs/codemirror";
 import { Compartment, type EditorState, type Extension, type Transaction } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { changedSpan } from "./edit";
@@ -49,14 +49,14 @@ export function commandFor(state: EditorState, op: EditOp): CommandResult {
  */
 export function planTransaction(state: EditorState, edit: DocumentEdit & { op: EditOp }): Transaction {
   if (state.sliceDoc(0, state.doc.length) !== edit.before) {
-    throw new AquaMarkError("stale_document", "the note changed after the edit was planned");
+    throw new MicaDocsError("stale_document", "the note changed after the edit was planned");
   }
   const result = commandFor(state, edit.op);
-  if (isRefusal(result)) throw new AquaMarkError(result.refused, "the editor refused the edit");
+  if (isRefusal(result)) throw new MicaDocsError(result.refused, "the editor refused the edit");
   const { token: _token, ...spec } = result;
   const tr = state.update(spec);
   if (tr.newDoc.sliceString(0, tr.newDoc.length, state.lineBreak) !== edit.after) {
-    throw new AquaMarkError("edit_mismatch", "the editor's edit differs from the planned one; nothing was written");
+    throw new MicaDocsError("edit_mismatch", "the editor's edit differs from the planned one; nothing was written");
   }
   return tr;
 }

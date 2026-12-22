@@ -16,7 +16,7 @@
  * name (spec 12.6).
  */
 import {
-  AquaMarkError,
+  MicaDocsError,
   type Actor,
   type FileStore,
   type FoldResult,
@@ -117,8 +117,8 @@ const MARKER_TEXT = /(?:&#8288;|⁠)?<!--\/?mica:(?:c|s\+|s-|s):[A-Za-z0-9_-]{6,
  * times than asked.
  */
 export function findQuote(doc: string, quote: string, occurrence = 1): Range {
-  if (typeof quote !== "string" || quote === "") throw new AquaMarkError("invalid_quote", "the quote is empty");
-  if (!Number.isInteger(occurrence) || occurrence < 1) throw new AquaMarkError("invalid_occurrence", "the occurrence must be a whole number from 1");
+  if (typeof quote !== "string" || quote === "") throw new MicaDocsError("invalid_quote", "the quote is empty");
+  if (!Number.isInteger(occurrence) || occurrence < 1) throw new MicaDocsError("invalid_occurrence", "the occurrence must be a whole number from 1");
   const inMarker: Range[] = [...doc.matchAll(MARKER_TEXT)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
   const cuts = (p: number): boolean => inMarker.some((m) => m.start < p && p < m.end);
   let seen = 0;
@@ -128,8 +128,8 @@ export function findQuote(doc: string, quote: string, occurrence = 1): Range {
     seen++;
     if (seen === occurrence) return { start: at, end };
   }
-  if (seen === 0) throw new AquaMarkError("quote_not_found", "the quote does not appear in the document");
-  throw new AquaMarkError("occurrence_not_found", `the quote appears ${seen} time${seen === 1 ? "" : "s"}, fewer than asked`);
+  if (seen === 0) throw new MicaDocsError("quote_not_found", "the quote does not appear in the document");
+  throw new MicaDocsError("occurrence_not_found", `the quote appears ${seen} time${seen === 1 ? "" : "s"}, fewer than asked`);
 }
 
 /**
@@ -181,7 +181,7 @@ export function storeWriter(store: FileStore): DocumentWriter {
   return {
     async apply(edit) {
       if ((await store.readText(edit.path)) !== edit.before) {
-        throw new AquaMarkError("stale_document", `${edit.path} changed after the edit was planned; nothing was written`);
+        throw new MicaDocsError("stale_document", `${edit.path} changed after the edit was planned; nothing was written`);
       }
       await store.writeText(edit.path, edit.after);
     },
@@ -253,7 +253,7 @@ function nowOf(env: Pick<ReviewEnv, "now">): Date {
 export async function lookupSidecar(store: FileStore, docPath: string): Promise<SidecarRef | null> {
   const found = await findSidecar(store, docPath);
   if (found.status === "ambiguous_sidecar") {
-    throw new AquaMarkError("ambiguous_sidecar", `${found.candidates.length} sidecars qualify for ${docPath}; a person must choose`);
+    throw new MicaDocsError("ambiguous_sidecar", `${found.candidates.length} sidecars qualify for ${docPath}; a person must choose`);
   }
   return found.status === "found" ? found.sidecar : null;
 }
@@ -291,7 +291,7 @@ export async function appendLines(
           : result.error === "invalid_line"
             ? "the line breaks the rules of spec 7"
             : `the line could not be confirmed in ${sidecar.commentsPath}`;
-      throw new AquaMarkError(result.error, what);
+      throw new MicaDocsError(result.error, what);
     }
     ids.push(line.id);
   }
@@ -304,30 +304,30 @@ export async function appendLines(
 
 function checkActor(actor: Actor): Actor {
   if (typeof actor !== "object" || actor === null || typeof actor.name !== "string" || actor.name.trim() === "") {
-    throw new AquaMarkError("actor_required", "a write needs an actor name");
+    throw new MicaDocsError("actor_required", "a write needs an actor name");
   }
-  if (actor.via !== undefined && typeof actor.via !== "string") throw new AquaMarkError("invalid_actor", "the agent name is not text");
+  if (actor.via !== undefined && typeof actor.via !== "string") throw new MicaDocsError("invalid_actor", "the agent name is not text");
   return actor;
 }
 
 function checkBody(body: unknown, required: boolean): string | null {
   if (body === undefined || body === null) {
-    if (required) throw new AquaMarkError("body_required", "a comment needs a body");
+    if (required) throw new MicaDocsError("body_required", "a comment needs a body");
     return null;
   }
-  if (typeof body !== "string" || body.trim() === "") throw new AquaMarkError("body_required", "the body is empty");
-  if (codePointLength(body) > LIMITS.body) throw new AquaMarkError("body_too_long", `the body is over ${LIMITS.body} characters`);
+  if (typeof body !== "string" || body.trim() === "") throw new MicaDocsError("body_required", "the body is empty");
+  if (codePointLength(body) > LIMITS.body) throw new MicaDocsError("body_too_long", `the body is over ${LIMITS.body} characters`);
   return body;
 }
 
 function checkToken(token: unknown): string {
-  if (typeof token !== "string" || !isToken(token)) throw new AquaMarkError("invalid_token", "not a well-formed thread token");
+  if (typeof token !== "string" || !isToken(token)) throw new MicaDocsError("invalid_token", "not a well-formed thread token");
   return token;
 }
 
 function refuseUnsupportedDocument(path: string): void {
   if (isUnsupportedDocument(path)) {
-    throw new AquaMarkError("unsupported_document", `${path} is not a Markdown document; no marker is written into it`);
+    throw new MicaDocsError("unsupported_document", `${path} is not a Markdown document; no marker is written into it`);
   }
 }
 
@@ -347,7 +347,7 @@ interface Session {
 
 function open(env: ReviewEnv, target: DocumentTarget): Session {
   const doc = normalizePath(target.path);
-  if (typeof target.text !== "string") throw new AquaMarkError("not_found", `${doc} could not be read`);
+  if (typeof target.text !== "string") throw new MicaDocsError("not_found", `${doc} could not be read`);
   const session: Session = { env, doc, store: env.store, writer: env.writer ?? storeWriter(env.store), current: target.text };
   session.store = withDocument(env.store, doc, () => session.current);
   return session;
@@ -379,7 +379,7 @@ async function loadThread(s: Session, token: string): Promise<ThreadContext> {
   const scanned = scan(s.current);
   const thread = state.folded.threads.find((t) => t.token === token);
   if (!thread && !scanned.tokens.includes(token)) {
-    throw new AquaMarkError("thread_not_found", `no thread with this token in ${s.doc}`);
+    throw new MicaDocsError("thread_not_found", `no thread with this token in ${s.doc}`);
   }
   return { state, scanned, thread };
 }
@@ -469,7 +469,7 @@ export async function reply(env: ReviewEnv, target: DocumentTarget, actor: Actor
     const now = nowOf(env);
     const thread = ctx.thread;
     if (thread.comments.some((c) => !mayAnswer(thread, c.id, who, now))) {
-      throw new AquaMarkError("claimed", "another actor holds a live claim on this thread");
+      throw new MicaDocsError("claimed", "another actor holds a live claim on this thread");
     }
   }
   const result = await commitThread(s, null, t, who, [{ kind: "comment", body: text }]);
@@ -517,7 +517,7 @@ export async function addSuggestion(
   body?: string | null,
 ): Promise<WriteResult> {
   refuseUnsupportedDocument(target.path);
-  if (typeof replacement !== "string") throw new AquaMarkError("invalid_replacement", "the replacement is not text");
+  if (typeof replacement !== "string") throw new MicaDocsError("invalid_replacement", "the replacement is not text");
   const who = checkActor(actor);
   const text = checkBody(body, false);
   const s = open(env, target);
@@ -526,7 +526,7 @@ export async function addSuggestion(
   const token = mintThreadToken(original, state.folded.threads.map((t) => t.token), env.random);
   const placed = placeSuggestion(original, range, replacement, token);
   const shaped = shape(placed.text, token);
-  if (!shaped) throw new AquaMarkError("placement_failed", "the suggestion could not be placed");
+  if (!shaped) throw new MicaDocsError("placement_failed", "the suggestion could not be placed");
   const quote = shaped.kind === "insert" ? shaped.inserted : shaped.deleted;
   const lines: LineFields[] = [anchorFields(original, range.start, quote, shaped.kind)];
   if (text !== null) lines.push({ kind: "comment", body: text });
@@ -540,14 +540,14 @@ async function decide(env: ReviewEnv, target: DocumentTarget, actor: Actor, toke
   const t = checkToken(token);
   const s = open(env, target);
   const ctx = await loadThread(s, t);
-  if (ctx.thread?.decision) throw new AquaMarkError("already_decided", "this suggestion was already decided");
+  if (ctx.thread?.decision) throw new MicaDocsError("already_decided", "this suggestion was already decided");
   const shaped = shape(s.current, t);
   if (!shaped) {
-    if (ctx.scanned.tokens.includes(t)) throw new AquaMarkError("not_a_suggestion", "this thread is not a suggestion");
-    throw new AquaMarkError("detached", "this suggestion's markers are no longer in the document");
+    if (ctx.scanned.tokens.includes(t)) throw new MicaDocsError("not_a_suggestion", "this thread is not a suggestion");
+    throw new MicaDocsError("detached", "this suggestion's markers are no longer in the document");
   }
   const next = kind === "accept" ? acceptMarkers(s.current, t) : rejectMarkers(s.current, t);
-  if (next === null) throw new AquaMarkError("not_a_suggestion", "this thread is not a suggestion");
+  if (next === null) throw new MicaDocsError("not_a_suggestion", "this thread is not a suggestion");
   const lines: LineFields[] = [{ kind, shape: shaped.kind }];
   if ((ctx.thread?.status ?? "open") === "open") lines.push({ kind: "resolve" });
   const result = await commitThread(s, next, t, who, lines, { kind, token: t });

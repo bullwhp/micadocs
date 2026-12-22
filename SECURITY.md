@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-AquaMark is at 0.1 and unstable. Only the latest release of each package
-receives security fixes.
+Mica Markdown, the format, is at 0.1. No package in this repository has been
+released yet. Once there are releases, only the latest release of each
+package receives security fixes.
 
 ## Reporting a vulnerability
 

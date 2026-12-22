@@ -1,10 +1,10 @@
-# AquaMark for Obsidian
+# Mica Markdown for Obsidian
 
 A plugin for Obsidian that lets you comment on notes and suggest changes to
-them in the AquaMark format: invisible HTML-comment markers in the note, and
+them in the Mica Markdown format: invisible HTML-comment markers in the note, and
 an append-only `comments.jsonl` beside it, in the note's `.mica/` sidecar
 folder (spec sections 4 to 8). Other tools that read the format, such as the
-`aquamark` command, see the same threads.
+`micadocs` command, see the same threads.
 
 Licence: MIT. See [LICENSE](../../LICENSE) at the root of this repository; the
 release folder carries a copy.
@@ -24,7 +24,7 @@ release folder carries a copy.
   detached), and a suggestion's old and new text. Buttons reply, resolve,
   reopen, accept and reject.
 - **In the editor** (live preview and source mode), through the
-  `@aquamark/codemirror` extension:
+  `@micadocs/codemirror` extension:
   - markers and their guards are hidden, and the cursor steps over them;
   - the text a comment is about is highlighted, a suggestion's inserted and
     deleted text are styled apart, a point comment is a small dot, and
@@ -53,7 +53,7 @@ release folder carries a copy.
   is refused if the note changed while the action ran (spec 8.5). In an open
   note, comment, suggest, accept and reject run the extension's own command
   and dispatch its transaction only if it gives exactly the text the plugin
-  planned with `@aquamark/core`; otherwise nothing is written.
+  planned with `@micadocs/core`; otherwise nothing is written.
 - **Refusals**: nothing is written until your name is set; an `.mdx` file never
   gets a marker; an ambiguous sidecar is never written to; a marker that
   cannot be placed under spec section 5 is refused with the reason.
@@ -63,7 +63,7 @@ release folder carries a copy.
 Obsidian 1.10.0 or newer (`minAppVersion` in `manifest.json`). This was
 inferred from the app's type package, not tested against each release: from
 1.10.0 the `obsidian` package pins `@codemirror/view` 6.38.1, while earlier
-releases declare only `^6.0.0`, and `@aquamark/codemirror` needs
+releases declare only `^6.0.0`, and `@micadocs/codemirror` needs
 `@codemirror/view` 6.33.0 or newer for its clipboard filters. As a safety net,
 the plugin checks at load time that the editor has those filters. If it does
 not, the editor extension is left out, one notice says why, and the commands
@@ -76,18 +76,18 @@ and the panel still work, writing through the vault.
    ```sh
    pnpm install
    pnpm build
-   pnpm --filter @aquamark/obsidian release
+   pnpm --filter @micadocs/obsidian release
    ```
 
    This writes `adapters/obsidian/dist/release/` with `main.js`,
    `manifest.json`, `styles.css` and `LICENSE`. It creates no repository and
    no release.
 
-2. Copy those files into `<vault>/.obsidian/plugins/aquamark/` (the
+2. Copy those files into `<vault>/.obsidian/plugins/micadocs/` (the
    `.obsidian` part is your vault's configuration folder, if you renamed it),
    then turn on the plugin under Settings → Community plugins.
 
-3. Under Settings → AquaMark, set **Your name**. Every line the plugin writes
+3. Under Settings → Mica Markdown, set **Your name**. Every line the plugin writes
    is attributed to this name, exactly as typed, without `via`.
 
 ## Syncing
@@ -119,7 +119,7 @@ the minimum app version is right (see Requirements); and behaviour on mobile.
 ## Development
 
 ```sh
-pnpm --filter @aquamark/obsidian build      # dist/main.js
-pnpm --filter @aquamark/obsidian typecheck
+pnpm --filter @micadocs/obsidian build      # dist/main.js
+pnpm --filter @micadocs/obsidian typecheck
 pnpm test                                    # from the root; includes adapters/*/test
 ```

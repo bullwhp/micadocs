@@ -1,13 +1,85 @@
-# AquaMark
+# Mica Docs
 
-AquaMark is an open format, with reference tools, for review and automation in
-plain Markdown. People and software agents use it to comment on a document,
-suggest changes, resolve threads and declare scheduled updates, using only
-files: no server and no database.
+Mica Docs is the open-source home of Mica Markdown, an open format for review
+and automation in plain Markdown, and of the tools that read and write it: a
+library, a command, an MCP server, an editor extension and a small review app.
+People and software agents use them to comment on a document, suggest changes,
+resolve threads and declare scheduled updates.
 
-**Status: 0.1, unstable.** Syntax may change in any 0.x minor version.
+Formerly AquaMark. The format and its syntax are unchanged.
 
-Created by the team behind Mica.
+**Status: 0.x, not published.** No package is on a registry yet: the tools
+are built from this repository. The format is at version 0.1. What hosted
+Mica already writes in it is stable; the rest of its syntax may change in a
+0.x minor version. The packages are unstable: their commands, functions and
+output may change in any 0.x version.
+
+## The same files, two ways to open them
+
+- **The open tools in this repository** work on a folder on your own computer:
+  any folder, including one your cloud drive already syncs. They need no
+  server, no database and no account, and they do not depend on a code host.
+- **Hosted Mica** is a service that opens that same folder from your storage
+  and adds what needs a server, such as sharing and live co-editing:
+  <https://micadocs.com>.
+
+**One limit today.** The open tools read what hosted Mica writes. Hosted Mica
+does not yet show a comment, reply or decision that another tool wrote into
+the same files: they are in the folder, and they show there once that part of
+the service ships.
+
+The format is the contract between the two. What travels with the folder,
+whichever tool wrote it:
+
+- the documents;
+- comments, suggestions, replies and decisions: markers in the text, and
+  thread lines in the sidecar beside the document;
+- recipes, as text in the document;
+- links written as paths.
+
+What does not travel:
+
+- **A recipe's approval.** It is the record of the tool or host that took it,
+  kept outside the folder (spec 9.2). Anywhere else the recipe does nothing
+  until a person approves it there.
+- **A link written with a host's id for a document** (`mica://doc/<id>`). It
+  resolves only on that host. The open tools report it as `needs_host`
+  (spec 10.1).
+- **Trust in a sidecar.** A sidecar written by another tool is untrusted
+  input. The open tools check every sidecar before use, whoever wrote it:
+  its size, its manifest and each line (spec 7.4, 7.5 and 12). A host may
+  ask for more, such as a mark only it can set, and does not show a sidecar
+  it does not trust (spec 6.3).
+
+### In a folder your cloud drive syncs
+
+A synced folder works because everything is files. The open tools read and
+write the folder through the file system and nothing else. They never call a
+storage provider's API and never sign in to anything.
+
+A sync client copies files; it does not merge them. When two people write
+the same file at the same moment, before their machines have synced, the
+drive keeps its own conflict copy, usually beside the original. What the
+tools do about that:
+
+- **Thread files.** Section 8 of the specification says how a tool brings two
+  copies of a thread file back together: as the union of their lines by
+  `id`, in `ts` order (spec 8.3). The command reads that merge, and its next
+  write appends the missing lines to `comments.jsonl`; the review app shows
+  a copy's lines and offers to merge them. A copy is found by its name:
+  another file in the same folder whose name starts with `comments` and ends
+  in `.jsonl`. A drive that names its conflict copies another way is not
+  covered. A line with no `id` or no valid time is not carried over, and a
+  copy over 2 MiB is left out. The copies themselves are left for you to
+  delete. See "Conflict copies" in
+  [packages/cli/README.md](packages/cli/README.md#writing).
+- **Documents.** A tool reads a document again just before it writes it, and
+  refuses if the text changed in the meantime (`stale_document`, spec 8.5).
+  That catches a change that has reached your disk, not one still on another
+  machine. A conflict copy of a document is one more Markdown file to the
+  tools: they do not merge document text, so comparing the two and keeping
+  one is yours to do.
+- **Claims** are best effort on storage that syncs (spec 8.4).
 
 ## The format in one screen
 
@@ -30,96 +102,125 @@ notes/.mica/k3J9qzPl2Xa1/comments/comments.jsonl
 
 A suggestion is the same idea with `s-` and `s+` pairs; accepting it is a pure
 text operation. A `mica-recipe` fence declares a scheduled update that runs
-only once a person approves its exact text. Any renderer that knows nothing of
-AquaMark shows the document's text and nothing else.
+only once a person approves its exact text. A renderer that knows nothing of
+Mica Markdown shows the document's text and nothing else.
+
+In the files, the format's namespace is `mica`, and the manifest's version key
+is still `aquamark`, so files written under the earlier name stay valid.
 
 Read the full specification in [spec/spec.md](spec/spec.md), or the one-page
 version for software agents in [spec/ai-spec.md](spec/ai-spec.md).
 
 ## Install
 
-The packages are on the npm registry: `@aquamark/core`, `@aquamark/cli`,
-`@aquamark/mcp` and `@aquamark/codemirror`, an editor extension. They need
-Node 22 or newer.
-
-The command, `aquamark`:
+Nothing is published to a package registry yet. Until the first release, the
+packages are built from a checkout of this repository, with Node 22 or newer
+and pnpm:
 
 ```sh
-npm install --global @aquamark/cli
-aquamark --version
-
-# Or run it once without installing:
-npx --yes @aquamark/cli check .
+pnpm install
+pnpm build
 ```
 
-The MCP server, `@aquamark/mcp`, speaks MCP over stdio. A host starts it as a
-local command and talks to it on its standard input and output. For example,
-in a host's JSON configuration:
+The command, `micadocs`, from the repository's root:
+
+```sh
+node packages/cli/bin/micadocs --version
+node packages/cli/bin/micadocs check spec
+```
+
+To call it by name from any folder, define a function while your shell is in
+the repository's root. The examples below use it:
+
+```sh
+MICADOCS_REPO="$PWD"
+micadocs() { node "$MICADOCS_REPO/packages/cli/bin/micadocs" "$@"; }
+```
+
+The MCP server, `@micadocs/mcp`, speaks MCP over stdio. A host starts it as a
+local command and talks to it on its standard input and output. For example, in a host's JSON
+configuration, with the full paths of your checkout and of the folder to
+serve:
 
 ```json
 {
   "mcpServers": {
-    "aquamark": {
-      "command": "npx",
-      "args": ["--yes", "@aquamark/mcp"]
+    "micadocs": {
+      "command": "node",
+      "args": ["/path/to/micadocs/packages/mcp/bin/micadocs-mcp", "--root", "/path/to/notes"]
     }
   }
 }
 ```
 
-The library, `@aquamark/core`, with no runtime dependencies:
+The library, `@micadocs/core`, has no runtime dependencies. To use it, or the
+command, in another project, pack the two from the repository's root and
+install the archives together. The command's archive needs the library's:
 
 ```sh
-npm install @aquamark/core
+pnpm -r --filter @micadocs/core --filter @micadocs/cli exec pnpm pack --pack-destination /tmp/micadocs-packs
+cd path/to/your/project
+npm install /tmp/micadocs-packs/micadocs-core-*.tgz /tmp/micadocs-packs/micadocs-cli-*.tgz
+./node_modules/.bin/micadocs --version
 ```
 
 ```js
-import { markers } from "@aquamark/core";
+import { markers } from "@micadocs/core";
 
 markers.strip(text); // the document without its markers
 ```
 
+An installed copy of a command also answers to its earlier name, such as
+`aquamark`.
+
+**After the first release.** The packages will be on the npm registry under
+the `@micadocs` scope, and installing the command will be one line,
+`npm install --global @micadocs/cli`. It does not work today.
+
 ## The review app
 
-`@aquamark/desk` is a small web app for reviewing a folder of documents:
-comment, suggest changes, decide on them, resolve threads, check links and
-look at recipes, all written to plain files in the format. Run it on your own
-computer (Node 22 or newer):
+`@micadocs/desk` is a small web app for editing and reviewing a folder of
+documents: write in a live-preview editor, read the document rendered, with
+its math and diagrams drawn, comment, suggest changes, decide on them,
+resolve threads, check links and look at recipes, all written to plain files
+in the format. Run it on your own
+computer (Node 22 or newer), from the repository's root after `pnpm build`:
 
 ```sh
-npx --yes @aquamark/desk path/to/folder
+node packages/desk/bin/micadocs-desk path/to/folder
 ```
 
 It serves the app on 127.0.0.1 only, through a printed address that works
-once. Until the package is published, build the repository and run
-`node packages/desk/bin/aquamark-desk path/to/folder` instead. A hosted
-version that runs entirely in the browser, with nothing uploaded, is coming
-at https://aquamark.ink/app/. See [packages/desk](packages/desk) for what the
-app does, what it touches on disk and how it is secured.
+once. The build also makes a browser build of the app: static files that run
+entirely in the browser, with nothing uploaded. The website in [site](site)
+carries it. See
+[packages/desk](packages/desk) for what the app does, what it touches on disk
+and how it is secured.
 
 ## An example
 
-In a folder of Markdown files:
+In a folder of Markdown files, with `micadocs` defined as under
+[Install](#install):
 
 ```sh
 # Ines asks a question about a sentence. The command prints the thread token.
-aquamark comments add Launch.md --quote "the second week of May" \
+micadocs comments add Launch.md --quote "the second week of May" \
   --body "Does this still hold?" --actor "Ines Okafor"
 
 # An agent answers on Tomas's behalf, in another process, at another time.
-aquamark comments reply Launch.md --thread <token> \
+micadocs comments reply Launch.md --thread <token> \
   --body "Yes, the venue confirmed it." --actor "Tomas Reyes" --via "planning-helper"
 
 # Ines resolves the thread, then suggests a change and accepts it.
-aquamark comments resolve Launch.md --thread <token> --actor "Ines Okafor"
-aquamark suggest add Launch.md --quote "ten teams" --with "twelve teams" --actor "Ines Okafor"
-aquamark suggest accept Launch.md --thread <token> --actor "Ines Okafor"
+micadocs comments resolve Launch.md --thread <token> --actor "Ines Okafor"
+micadocs suggest add Launch.md --quote "ten teams" --with "twelve teams" --actor "Ines Okafor"
+micadocs suggest accept Launch.md --thread <token> --actor "Ines Okafor"
 
 # Validate a whole folder, for example in CI: exit 0 clean, 1 problems, 2 usage.
-aquamark check .
+micadocs check .
 
 # Add the guards that an older or hand-written file lacks; check warns about each.
-aquamark repair Notes.md --actor "Ines Okafor"
+micadocs repair Notes.md --actor "Ines Okafor"
 ```
 
 Before an agent answers a comment, it claims it, so that two agents do not
@@ -127,11 +228,11 @@ both answer. The comment's id is in `comments list --json`:
 
 ```sh
 # Prints the claim's id and "holder", or "not_holder" when an earlier claim holds.
-aquamark comments claim Launch.md --comment <comment id> \
+micadocs comments claim Launch.md --comment <comment id> \
   --actor "Tomas Reyes" --via "planning-helper"
 
 # Gives the comment back without answering it.
-aquamark comments release Launch.md --claim <claim id> \
+micadocs comments release Launch.md --claim <claim id> \
   --actor "Tomas Reyes" --via "planning-helper"
 ```
 
@@ -139,13 +240,13 @@ A `mica-recipe` block runs only after a person approves its exact text, and
 only through a program you supply:
 
 ```sh
-aquamark recipes approve Launch.md --actor "Ines Okafor"
+micadocs recipes approve Launch.md --actor "Ines Okafor"
 
 # Lists the approved recipes that are due now, and changes nothing.
-aquamark recipes due .
+micadocs recipes due .
 
 # Runs each due recipe with the program, then checks and, if needed, undoes it.
-aquamark recipes run . --actor "Ines Okafor" -- ./update-agent
+micadocs recipes run . --actor "Ines Okafor" -- ./update-agent
 ```
 
 Every write needs `--actor`; `--via` names the agent writing for that person.
@@ -159,12 +260,20 @@ server.
 |---|---|
 | [spec/spec.md](spec/spec.md) | The specification, version 0.1 |
 | [spec/ai-spec.md](spec/ai-spec.md), [llms.txt](llms.txt) | The format on one page, for software agents |
-| [packages/core](packages/core) | `@aquamark/core`: the format as pure functions, with no runtime dependencies |
-| [packages/cli](packages/cli) | `@aquamark/cli`: the `aquamark` command, and its operations as a library |
-| [packages/mcp](packages/mcp) | `@aquamark/mcp`: a local MCP server over stdio |
-| [skills/aquamark](skills/aquamark/SKILL.md) | A skill file that teaches an agent to review through the command or the server |
+| [packages/core](packages/core) | `@micadocs/core`: the format as pure functions, with no runtime dependencies |
+| [packages/cli](packages/cli) | `@micadocs/cli`: the `micadocs` command, and its operations as a library |
+| [packages/mcp](packages/mcp) | `@micadocs/mcp`: a local MCP server over stdio |
+| [packages/codemirror](packages/codemirror) | `@micadocs/codemirror`: an editor extension that hides markers, highlights marked text and keeps every edit from breaking a pair |
+| [packages/render](packages/render) | `@micadocs/render`: a document as sanitized HTML, with math and recipe cards |
+| [packages/diagrams](packages/diagrams) | `@micadocs/diagrams`: diagram, chart and wireframe fences drawn as sanitized SVG |
+| [packages/editor](packages/editor) | `@micadocs/editor`: the live-preview editor, with tables and review, as editor extensions |
+| [packages/desk](packages/desk) | `@micadocs/desk`: the app that edits and reviews a folder, served on your own computer or built as static files |
+| [skills/micadocs](skills/micadocs/SKILL.md) | A skill file that teaches an agent to review through the command or the server |
 | [evals](evals) | An offline learnability eval: tasks, a scorer and recorded runs |
 | [conformance](conformance) | Cases and a runner that test any implementation through a command |
+| [site](site) | The project website as static files: a landing page, the specification and the browser build of the review app |
+| [adapters](adapters), [integrations](integrations) | A plugin and setup notes for other tools, as listed in [INTEGRATIONS.md](INTEGRATIONS.md) |
+| [IMPLEMENTATIONS.md](IMPLEMENTATIONS.md) | Tools that implement the format, with the conformance level each claims |
 
 ## What works
 
@@ -192,7 +301,7 @@ server.
   name, Markdown or not; `check` never reads a file that is not Markdown to
   resolve one, and checks fragments only on Markdown documents. Host id links
   report `needs_host`.
-- **Rendering profile** (spec 11): fences, alerts, footnotes, checkbox cells,
+- **Rendering profile** (spec 11): fences, callouts, footnotes, checkbox cells,
   math, the chart policy and table-break mending, as validation only.
 - **The command-line tool**: every command in its README, including
   conversion to and from CriticMarkup (`{++ ++}`, `{-- --}`,
@@ -201,7 +310,7 @@ server.
 - **The MCP server**: the same operations as tools over stdio, plus the agent
   spec as a resource and a prompt.
 - **Conformance**: the reference implementation passes every case, with no
-  expected failures; see [the report](conformance/reports/aquamark-js.md).
+  expected failures; see [the report](conformance/reports/micadocs-js.md).
 - **Independence**: CI installs only the packed packages in a clean container
   with no network, runs a full review through them, and checks that they hold
   no host-specific code.
@@ -213,8 +322,9 @@ server.
   back only their own claim, and both answer.
 - **Nothing starts the runner.** It decides what is due when it is started,
   so something must start it. Call it from the operating system's scheduler,
-  for example with a crontab line that checks every 15 minutes:
-  `*/15 * * * * cd $HOME/notes && aquamark recipes run . --actor "Ines Okafor" -- $HOME/bin/update-agent`.
+  for example with a crontab line that checks every 15 minutes, here with
+  the checkout at `$HOME/micadocs`:
+  `*/15 * * * * cd $HOME/notes && node $HOME/micadocs/packages/cli/bin/micadocs recipes run . --actor "Ines Okafor" -- $HOME/bin/update-agent`.
   See [packages/cli/README.md](packages/cli/README.md#running-recipes).
 
 ## Known limitations
@@ -228,12 +338,12 @@ server.
   of it is skipped with `zone_unsupported` (spec 9.3).
 - **A marker at the start of a line needs a guard.** In the base syntax an
   HTML comment that opens a line starts an HTML block, so a renderer that does
-  not know AquaMark shows that line's emphasis, links and code spans as
+  not know Mica Markdown shows that line's emphasis, links and code spans as
   literal characters and splits the paragraph around it. The tools write a
   guard, `&#8288;`, before such a marker (spec 4.6), and the line renders as
   usual. Files written before the guard, or by hand, may lack it: `check`
   reports each such marker as an `unguarded_marker` warning, and
-  `aquamark repair <doc>` adds the missing guards. The guard renders as
+  `micadocs repair <doc>` adds the missing guards. The guard renders as
   nothing but is still a character, so text copied from the rendered page
   holds it. A marker alone on its line inside a paragraph gets no guard, and
   still splits that paragraph in such a renderer.
@@ -256,7 +366,7 @@ server.
   the syntax itself, such as a heading's level, a list marker, or adding or
   removing a whole block, is written as given, with its markers before the
   syntax (spec 5, rule 11). Until it is accepted or rejected, a renderer that
-  does not know AquaMark shows that line as other text: `# Launch week` to
+  does not know Mica Markdown shows that line as other text: `# Launch week` to
   `## Launch week` shows as one paragraph, `# Launch week## Launch week`.
   Accepting or rejecting it gives the right heading.
 - **Markdown only.** Markers are HTML comments, which files whose names end
@@ -274,20 +384,13 @@ server.
 
 ## Development
 
-To work on the tools, build them from source (Node 22 or newer, pnpm):
+To work on the tools (Node 22 or newer, pnpm):
 
 ```sh
 pnpm install
 pnpm build
 pnpm lint && pnpm typecheck && pnpm test
 pnpm conformance
-```
-
-To run the command you just built instead of the published one, from the
-repository's root:
-
-```sh
-aquamark() { node "$PWD/packages/cli/bin/aquamark" "$@"; }
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

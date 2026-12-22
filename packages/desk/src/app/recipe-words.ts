@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** A recipe's header in plain words, for the Recipes panel. Pure functions. */
-import type { Recipe, RecipeErrorReason, Weekday } from "@aquamark/core";
+import type { Recipe, RecipeErrorReason, Weekday } from "@micadocs/core";
 
 const DAY_NAMES: Record<Weekday, string> = {
   mon: "Monday",

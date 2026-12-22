@@ -1,0 +1,91 @@
+{
+  "_comment": "The chart policy: what a ```vega-lite fence may hold before anything compiles or draws it. Every implementation returns the FIRST violation found by checking in this order: too_large (UTF-8 bytes of the source), invalid_json (with 1-based line and column), not_object, then a depth-first walk of the parsed spec in key order for url, href_channel, image_mark, bind, too_wide, sequence_too_long, and finally the total too_many_rows. Rules: any object key `url`, anywhere; a key `href` anywhere inside the value of an `encoding`, `mark` or `config` key (a channel, a property of a mark, or a default for marks; a column of the data named `href` is not one); `mark` equal to \"image\" or an object whose `type` is \"image\"; any object in a `params` array with a `bind` key; a NUMBER value over max_size_px under a `width` or `height` key (\"container\" and objects such as {\"step\": n} are not sizes); a `sequence` object under a `data` key whose row count ceil((stop - start) / step) (step defaults to 1; a zero, negative-making or non-numeric step counts as unbounded) is over max_sequence; and the sum of inline rows (each `values` array (its length) or string (its line count) in an object that is the value of a `data` key, plus each array in the top-level `datasets` object) over max_rows. `messages` is the text shown for each code, copied by hand into the code and held to this file by the tests. A case with `rows` gets that many generated rows ({\"a\": i, \"b\": i}) put into spec.data.values before checking, and one with `datasets_rows` gets that many into each named `datasets` array; a case with `pad_to_bytes` has its source padded with spaces inside the object to that UTF-8 length.",
+  "caps": { "max_source_bytes": 102400, "max_rows": 5000, "max_sequence": 5000, "max_size_px": 2000 },
+  "messages": {
+    "too_large": "Chart: the spec is over 100 KB.",
+    "invalid_json": "Chart: JSON error at line {line}, column {column}.",
+    "not_object": "Chart: the spec must be one JSON object.",
+    "url": "Chart: data must be inline (data.values); Mica never fetches a url.",
+    "href_channel": "Chart: href links are not supported.",
+    "image_mark": "Chart: image marks are not supported.",
+    "bind": "Chart: bound inputs (params[].bind) are not supported; charts are static.",
+    "too_wide": "Chart: width and height are capped at 2,000 px.",
+    "sequence_too_long": "Chart: a sequence generator makes more than 5,000 rows.",
+    "too_many_rows": "Chart: more than 5,000 rows of inline data."
+  },
+  "good": [
+    {
+      "name": "bar",
+      "source": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"description\": \"A bar chart\", \"data\": {\"values\": [{\"a\": \"A\", \"b\": 28}, {\"a\": \"B\", \"b\": 55}, {\"a\": \"C\", \"b\": 43}]}, \"mark\": \"bar\", \"encoding\": {\"x\": {\"field\": \"a\", \"type\": \"nominal\"}, \"y\": {\"field\": \"b\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "a column of the data named href",
+      "source": "{\"data\": {\"values\": [{\"href\": \"docs/a\", \"n\": 1}, {\"href\": \"docs/b\", \"n\": 2}]}, \"mark\": \"bar\", \"encoding\": {\"x\": {\"field\": \"href\", \"type\": \"nominal\"}, \"y\": {\"field\": \"n\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "line with a title and a container width",
+      "source": "{\"title\": \"Trays per week\", \"width\": \"container\", \"data\": {\"values\": [{\"w\": 1, \"n\": 12}, {\"w\": 2, \"n\": 10}, {\"w\": 3, \"n\": 13}]}, \"mark\": {\"type\": \"line\", \"point\": true}, \"encoding\": {\"x\": {\"field\": \"w\", \"type\": \"ordinal\"}, \"y\": {\"field\": \"n\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "grouped bars with xOffset and colour",
+      "source": "{\"title\": \"Trays sown per week\", \"description\": \"Grouped bars\", \"data\": {\"values\": [{\"week\": \"W1\", \"place\": \"Greenhouse\", \"trays\": 12}, {\"week\": \"W1\", \"place\": \"Cold frame\", \"trays\": 18}, {\"week\": \"W2\", \"place\": \"Greenhouse\", \"trays\": 10}, {\"week\": \"W2\", \"place\": \"Cold frame\", \"trays\": 24}]}, \"mark\": \"bar\", \"encoding\": {\"x\": {\"field\": \"week\", \"type\": \"ordinal\", \"title\": null}, \"xOffset\": {\"field\": \"place\"}, \"y\": {\"field\": \"trays\", \"type\": \"quantitative\", \"title\": \"Trays sown\"}, \"color\": {\"field\": \"place\", \"type\": \"nominal\", \"title\": null}}}"
+    },
+    {
+      "name": "layered, with a calculate expression and a fixed size",
+      "source": "{\"width\": 400, \"height\": 200, \"data\": {\"values\": [{\"x\": 1, \"y\": 2}, {\"x\": 2, \"y\": 4}, {\"x\": 3, \"y\": 3}]}, \"transform\": [{\"calculate\": \"datum.y * 2 + 1\", \"as\": \"z\"}, {\"filter\": \"datum.x > 0 && isValid(datum.y)\"}], \"layer\": [{\"mark\": \"area\", \"encoding\": {\"x\": {\"field\": \"x\", \"type\": \"quantitative\"}, \"y\": {\"field\": \"y\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"rule\", \"color\": \"red\"}, \"encoding\": {\"y\": {\"datum\": 3}}}, {\"mark\": \"text\", \"encoding\": {\"x\": {\"field\": \"x\", \"type\": \"quantitative\"}, \"y\": {\"field\": \"z\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"z\", \"format\": \".1f\"}}}]}"
+    },
+    {
+      "name": "faceted small multiples with a step width",
+      "source": "{\"data\": {\"values\": [{\"g\": \"a\", \"k\": \"x\", \"v\": 1}, {\"g\": \"a\", \"k\": \"y\", \"v\": 2}, {\"g\": \"b\", \"k\": \"x\", \"v\": 3}, {\"g\": \"b\", \"k\": \"y\", \"v\": 4}]}, \"facet\": {\"column\": {\"field\": \"g\"}}, \"spec\": {\"width\": {\"step\": 20}, \"mark\": \"bar\", \"encoding\": {\"x\": {\"field\": \"k\"}, \"y\": {\"field\": \"v\", \"type\": \"quantitative\"}}}}"
+    },
+    {
+      "name": "a sequence of 100 and a timeUnit",
+      "source": "{\"data\": {\"sequence\": {\"start\": 0, \"stop\": 100, \"step\": 1, \"as\": \"i\"}}, \"transform\": [{\"calculate\": \"sin(datum.i / 10)\", \"as\": \"s\"}], \"mark\": \"line\", \"encoding\": {\"x\": {\"field\": \"i\", \"type\": \"quantitative\"}, \"y\": {\"field\": \"s\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "named datasets and a lookup between them",
+      "source": "{\"datasets\": {\"people\": [{\"id\": 1, \"team\": \"a\"}, {\"id\": 2, \"team\": \"b\"}], \"teams\": [{\"team\": \"a\", \"size\": 5}, {\"team\": \"b\", \"size\": 7}]}, \"data\": {\"name\": \"people\"}, \"transform\": [{\"lookup\": \"team\", \"from\": {\"data\": {\"name\": \"teams\"}, \"key\": \"team\", \"fields\": [\"size\"]}}], \"mark\": \"point\", \"encoding\": {\"x\": {\"field\": \"id\", \"type\": \"quantitative\"}, \"y\": {\"field\": \"size\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "inline CSV values and a temporal axis",
+      "source": "{\"data\": {\"values\": \"date,price\\n2026-01-01,10\\n2026-02-01,12\\n2026-03-01,9\", \"format\": {\"type\": \"csv\", \"parse\": {\"date\": \"date\"}}}, \"mark\": \"line\", \"encoding\": {\"x\": {\"field\": \"date\", \"type\": \"temporal\"}, \"y\": {\"field\": \"price\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "a selection param without bind (static: drawn, never interactive)",
+      "source": "{\"params\": [{\"name\": \"pick\", \"select\": \"point\"}], \"data\": {\"values\": [{\"a\": 1}]}, \"mark\": \"point\", \"encoding\": {\"x\": {\"field\": \"a\", \"type\": \"quantitative\"}}}"
+    },
+    {
+      "name": "exactly the row cap",
+      "rows": 5000,
+      "source": "{\"data\": {\"values\": []}, \"mark\": \"point\", \"encoding\": {\"x\": {\"field\": \"a\", \"type\": \"quantitative\"}, \"y\": {\"field\": \"b\", \"type\": \"quantitative\"}}}"
+    }
+  ],
+  "bad": [
+    { "name": "not JSON", "source": "{\n  \"mark\": \"bar\",\n  \"data\": {values: []}\n}", "expect": "invalid_json", "line": 3, "column": 12 },
+    { "name": "a top-level array", "source": "[{\"mark\": \"bar\"}]", "expect": "not_object" },
+    { "name": "a data url", "source": "{\"data\": {\"url\": \"https://evil.example/data.csv\"}, \"mark\": \"bar\"}", "expect": "url" },
+    { "name": "a url deep in a layer", "source": "{\"layer\": [{\"mark\": \"bar\", \"data\": {\"values\": []}}, {\"mark\": \"line\", \"data\": {\"url\": \"data/x.json\"}}]}", "expect": "url" },
+    { "name": "a url in a lookup's from", "source": "{\"data\": {\"values\": []}, \"transform\": [{\"lookup\": \"k\", \"from\": {\"data\": {\"url\": \"//evil.example/y.json\"}, \"key\": \"k\"}}], \"mark\": \"bar\"}", "expect": "url" },
+    { "name": "a url key anywhere, even in config", "source": "{\"data\": {\"values\": []}, \"mark\": \"bar\", \"config\": {\"url\": \"x\"}}", "expect": "url" },
+    { "name": "an href channel", "source": "{\"data\": {\"values\": [{\"u\": \"javascript:alert(1)\"}]}, \"mark\": \"bar\", \"encoding\": {\"href\": {\"field\": \"u\"}}}", "expect": "href_channel" },
+    { "name": "an href channel in a layer", "source": "{\"data\": {\"values\": []}, \"layer\": [{\"mark\": \"point\", \"encoding\": {\"href\": {\"value\": \"https://evil.example\"}}}]}", "expect": "href_channel" },
+    { "name": "an href as a property of a mark", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"mark\": {\"type\": \"point\", \"href\": \"https://evil.example\"}}", "expect": "href_channel" },
+    { "name": "an href as a property of a mark in a layer", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"layer\": [{\"mark\": {\"type\": \"text\", \"href\": {\"expr\": \"datum.a\"}}}]}", "expect": "href_channel" },
+    { "name": "an href in a part of a composite mark", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"mark\": {\"type\": \"boxplot\", \"box\": {\"href\": \"https://evil.example\"}}}", "expect": "href_channel" },
+    { "name": "an href as a default for every mark", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"mark\": \"bar\", \"config\": {\"mark\": {\"href\": \"https://evil.example\"}}}", "expect": "href_channel" },
+    { "name": "an href as a default for one kind of mark", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"mark\": \"bar\", \"config\": {\"bar\": {\"href\": \"https://evil.example\"}}}", "expect": "href_channel" },
+    { "name": "an href in a condition of a channel", "source": "{\"data\": {\"values\": [{\"a\": 1}]}, \"mark\": \"point\", \"encoding\": {\"x\": {\"field\": \"a\", \"condition\": {\"href\": \"https://evil.example\"}}}}", "expect": "href_channel" },
+    { "name": "an image mark", "source": "{\"data\": {\"values\": [{\"img\": \"https://evil.example/p.png\"}]}, \"mark\": \"image\", \"encoding\": {\"x\": {\"field\": \"img\"}}}", "expect": "image_mark" },
+    { "name": "an image mark object", "source": "{\"data\": {\"values\": []}, \"mark\": {\"type\": \"image\", \"width\": 10}}", "expect": "image_mark" },
+    { "name": "a bound input", "source": "{\"params\": [{\"name\": \"r\", \"value\": 1, \"bind\": {\"input\": \"range\", \"min\": 0, \"max\": 5}}], \"data\": {\"values\": []}, \"mark\": \"bar\"}", "expect": "bind" },
+    { "name": "a bound legend in a layer", "source": "{\"data\": {\"values\": []}, \"layer\": [{\"params\": [{\"name\": \"s\", \"select\": \"point\", \"bind\": \"legend\"}], \"mark\": \"point\"}]}", "expect": "bind" },
+    { "name": "too wide", "source": "{\"width\": 2001, \"data\": {\"values\": []}, \"mark\": \"bar\"}", "expect": "too_wide" },
+    { "name": "too tall in a layer", "source": "{\"data\": {\"values\": []}, \"layer\": [{\"height\": 99999, \"mark\": \"bar\"}]}", "expect": "too_wide" },
+    { "name": "a long sequence", "source": "{\"data\": {\"sequence\": {\"start\": 0, \"stop\": 6000}}, \"mark\": \"tick\"}", "expect": "sequence_too_long" },
+    { "name": "an unbounded sequence", "source": "{\"data\": {\"sequence\": {\"start\": 0, \"stop\": 10, \"step\": 0}}, \"mark\": \"tick\"}", "expect": "sequence_too_long" },
+    { "name": "one row over the cap", "rows": 5001, "source": "{\"data\": {\"values\": []}, \"mark\": \"point\"}", "expect": "too_many_rows" },
+    { "name": "rows over the cap across datasets", "source": "{\"datasets\": {\"a\": [], \"b\": []}, \"data\": {\"name\": \"a\"}, \"mark\": \"point\"}", "datasets_rows": { "a": 4000, "b": 1001 }, "expect": "too_many_rows" },
+    { "name": "over 100 KB", "pad_to_bytes": 102401, "source": "{\"data\": {\"values\": []}, \"mark\": \"bar\"}", "expect": "too_large" },
+    { "name": "the first violation wins, depth-first in key order", "source": "{\"mark\": \"image\", \"data\": {\"url\": \"x\"}}", "expect": "image_mark" }
+  ]
+}

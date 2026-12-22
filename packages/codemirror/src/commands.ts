@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
  * Commands. Each is a pure function from an editor state to a transaction
- * spec, or to `{ refused }` with the reason `@aquamark/core` gave.
+ * spec, or to `{ refused }` with the reason `@micadocs/core` gave.
  *
  * Each command runs the core function on the whole document, then emits one
  * change: the part between the longest common prefix and the longest common
@@ -11,7 +11,7 @@
  * The document is read with the state's line break (`EditorState.lineSeparator`),
  * so core sees the bytes a host would save.
  */
-import { AquaMarkError, markers, placement } from "@aquamark/core";
+import { MicaDocsError, markers, placement } from "@micadocs/core";
 import type { EditorState, Text, TransactionSpec } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
 import { ownEdit } from "./edits.js";
@@ -72,7 +72,7 @@ function edit(state: EditorState, token: string, compute: (text: string) => stri
   try {
     after = compute(before);
   } catch (err) {
-    if (err instanceof AquaMarkError) return { refused: err.code };
+    if (err instanceof MicaDocsError) return { refused: err.code };
     throw err;
   }
   if (after === null || after === before) return { refused: "nothing_to_change" };

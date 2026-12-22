@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { AquaMarkError } from "@aquamark/core";
+import { MicaDocsError } from "@micadocs/core";
 import * as review from "../src/review";
 import { commentsOf, linesOf, vault, type Vault } from "./helpers";
 
@@ -41,7 +41,7 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
   try {
     await p;
   } catch (err) {
-    if (err instanceof AquaMarkError) return err.code;
+    if (err instanceof MicaDocsError) return err.code;
     throw err;
   }
   return "no error";

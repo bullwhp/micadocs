@@ -42,28 +42,6 @@
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    --bg: #16181b;
-    --panel: #1d2024;
-    --editor-bg: #121417;
-    --fg: #e6e6e3;
-    --muted: #a3a8ae;
-    --line: #34383e;
-    --accent: #6cb2ff;
-    --accent-fg: #0b1420;
-    --focus: #ffa25c;
-    --selection: #27456b;
-    --warn-bg: #3a2f10;
-    --warn-fg: #ffe3a1;
-    --error-fg: #ff8a8f;
-    --ok-fg: #7fd9a4;
-    --am-anchor-bg: rgba(255, 196, 0, 0.22);
-    --am-anchor-selected-bg: rgba(255, 166, 0, 0.42);
-    color-scheme: dark;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -253,6 +231,14 @@ pre {
   flex-wrap: wrap;
 }
 
+/* A mode that is on, such as suggesting, is shown on its own button, in more than colour. */
+.doc-tools button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
 .banner {
   display: flex;
   align-items: center;
@@ -291,18 +277,24 @@ pre {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+/*
+ * The editor's menus are drawn inside the editor and may reach past its
+ * pane, over the reading view or the side panels. The pane is stacked above
+ * both, so a menu's rows are never under their text.
+ */
 .editor-pane {
   min-height: 0;
   overflow: hidden;
   display: block;
+  position: relative;
+  z-index: 2;
 }
 
 .preview-pane {
   min-height: 0;
   overflow: auto;
   border-left: 1px solid var(--line);
-  padding: 0.75rem 1.25rem 3rem;
-  line-height: 1.55;
+  background: var(--color-bg, var(--editor-bg));
 }
 
 .preview-pane[hidden] {
@@ -575,104 +567,14 @@ pre {
   color: var(--warn-fg);
 }
 
-/* Preview */
+/* The reading view. Its content is styled by the editor package's sheets (content.css). */
 
-.preview-body img {
-  max-width: 100%;
+.mica-link {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
 }
 
-.preview-body pre {
-  background: var(--panel);
-  padding: 0.6rem 0.8rem;
-  border-radius: 6px;
-  overflow: auto;
-}
-
-.preview-body code {
-  background: var(--panel);
-  padding: 0 0.2rem;
-  border-radius: 3px;
-}
-
-.preview-body pre code {
-  background: none;
-  padding: 0;
-}
-
-.preview-body blockquote {
-  margin: 0.5rem 0;
-  padding-left: 0.9rem;
-  border-left: 3px solid var(--line);
-  color: var(--muted);
-}
-
-.preview-body table {
-  border-collapse: collapse;
-}
-
-.preview-body th,
-.preview-body td {
-  border: 1px solid var(--line);
-  padding: 0.25rem 0.5rem;
-}
-
-.preview-table {
-  overflow: auto;
-}
-
-.align-center {
-  text-align: center;
-}
-
-.align-right {
-  text-align: right;
-}
-
-.preview-body li.task {
-  list-style: none;
-}
-
-.preview-note {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin: 0 0 0.25rem;
-}
-
-.preview-source,
-.preview-recipe,
-.preview-raw-html {
-  margin: 0.75rem 0;
-}
-
-.preview-recipe figcaption {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.preview-missing,
-.preview-plain-link {
-  color: var(--muted);
-  border-bottom: 1px dotted var(--muted);
-}
-
-.preview-alert {
-  border-left: 4px solid var(--accent);
-  padding: 0.25rem 0.9rem;
-  margin: 0.75rem 0;
-  background: var(--panel);
-}
-
-.preview-alert-warning,
-.preview-alert-caution {
-  border-left-color: var(--focus);
-}
-
-.preview-alert-title {
-  font-weight: 600;
-  margin: 0.25rem 0;
-}
-
-.preview-body a {
+.mica-link a {
   color: var(--accent);
 }
 

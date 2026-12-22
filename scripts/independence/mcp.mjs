@@ -3,7 +3,7 @@
  * The independence test for the MCP server. It runs in a clean container with
  * nothing but Node and a folder of packed archives: the three packages and
  * every production dependency of the server. It installs them into an empty
- * folder with no network, starts the installed `aquamark-mcp` on a tree, and
+ * folder with no network, starts the installed `micadocs-mcp` on a tree, and
  * drives a session over stdio with plain JSON-RPC lines:
  *
  *   initialize, tools/list, comment_add, comments_list, and an argument the
@@ -63,14 +63,14 @@ execFileSync(
   ["install", "--offline", "--omit=dev", "--no-audit", "--no-fund", "--loglevel=error", "--cache", path.join(work, "cache"), ...tgz.map((f) => path.join(packs, f))],
   { cwd: install, stdio: ["ignore", "ignore", "inherit"] },
 );
-const bin = path.join(install, "node_modules", ".bin", "aquamark-mcp");
+const bin = path.join(install, "node_modules", ".bin", "micadocs-mcp");
 step(`install the server and its dependencies from ${tgz.length} packs only`, fs.existsSync(bin));
 
 const PLAN = "# Spring plan\n\nThe launch moves to the second week of May.\n\nWe ship the beta to ten teams.\n";
 fs.writeFileSync(path.join(tree, "Plan.md"), PLAN);
 
 // Start the server and speak to it one request at a time.
-const child = spawn(bin, ["--root", tree], { env: { ...process.env, AQUAMARK_CONFIG_DIR: config }, stdio: ["pipe", "pipe", "pipe"] });
+const child = spawn(bin, ["--root", tree], { env: { ...process.env, MICADOCS_CONFIG_DIR: config }, stdio: ["pipe", "pipe", "pipe"] });
 let stderr = "";
 child.stderr.on("data", (d) => (stderr += d.toString("utf8")));
 const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
@@ -125,7 +125,7 @@ const init = await request("initialize", {
 });
 step(
   "initialize names the server and says file content is untrusted",
-  init?.result?.serverInfo?.name === "aquamark" && /untrusted data/.test(init?.result?.instructions ?? ""),
+  init?.result?.serverInfo?.name === "micadocs" && /untrusted data/.test(init?.result?.instructions ?? ""),
 );
 notify("notifications/initialized");
 

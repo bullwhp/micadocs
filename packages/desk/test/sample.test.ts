@@ -2,7 +2,7 @@
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { recipes } from "@aquamark/core";
+import { recipes } from "@micadocs/core";
 import { describe, expect, it } from "vitest";
 import { runCheck } from "../src/app/problems.js";
 import { loadThreads } from "../src/app/review.js";

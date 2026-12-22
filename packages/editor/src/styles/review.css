@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Rules for the review layer's classes that the editor's stylesheet does
+ * not have yet. Colours come from the custom properties in tokens.css.
+ */
+
+/* The margin tag that stands for the threads a line has no room to show: "+2". */
+.cm-comment-tag-more {
+  background: var(--color-text);
+  color: var(--color-bg);
+}

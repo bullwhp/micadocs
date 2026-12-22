@@ -11,7 +11,7 @@
  * thread's comments. What each direction loses is listed in the package's
  * README.
  */
-import { AquaMarkError, markers, placement, threads, type Actor, type FoldResult, type MarkerSegment, type ThreadShape } from "@aquamark/core";
+import { MicaDocsError, markers, placement, threads, type Actor, type FoldResult, type MarkerSegment, type ThreadShape } from "@micadocs/core";
 import { clip, headingAt, lineOf } from "./text.js";
 import {
   appendLines,
@@ -68,7 +68,7 @@ interface Construct {
 }
 
 /**
- * Convert a document with AquaMark markers to CriticMarkup. `folded` is
+ * Convert a document with Mica Markdown markers to CriticMarkup. `folded` is
  * its sidecar's threads (comments come from there). Pure.
  */
 export function toCritic(doc: string, folded: FoldResult): ToCriticText {
@@ -292,12 +292,12 @@ export function parseCritic(text: string): { constructs: CriticConstruct[]; uncl
     const content = text.slice(start + 3, close);
     OPEN.lastIndex = 0;
     if (OPEN.test(content)) {
-      throw new AquaMarkError("critic_nesting", `line ${lineOf(text, start)}: CriticMarkup constructs do not nest`);
+      throw new MicaDocsError("critic_nesting", `line ${lineOf(text, start)}: CriticMarkup constructs do not nest`);
     }
     const end = close + 3;
     if (mark === "~~") {
       const split = content.indexOf("~>");
-      if (split < 0) throw new AquaMarkError("critic_malformed", `line ${lineOf(text, start)}: a substitution needs ~>`);
+      if (split < 0) throw new MicaDocsError("critic_malformed", `line ${lineOf(text, start)}: a substitution needs ~>`);
       constructs.push({ kind: "replace", start, end, text: content.slice(0, split), with: content.slice(split + 2) });
     } else {
       constructs.push({ kind: KIND[mark]!, start, end, text: content });
@@ -316,7 +316,7 @@ export interface CriticThread {
 }
 
 /**
- * Convert a text in CriticMarkup to AquaMark markers. Each construct and
+ * Convert a text in CriticMarkup to Mica Markdown markers. Each construct and
  * the comment blocks right after it become one thread; a comment block with
  * no construct before it becomes a point comment. Markers are placed under
  * spec 5, so a placement refusal (with its reason as the code) stops the
@@ -375,14 +375,14 @@ export function fromCritic(text: string, mint: (doc: string) => string): { text:
         shape = markers.shape(placed.text, token)?.kind ?? "replace";
       }
     } catch (err) {
-      if (err instanceof AquaMarkError) {
-        throw new AquaMarkError(err.code, `line ${lineOf(text, g.start)}: the construct cannot become markers (${err.code})`);
+      if (err instanceof MicaDocsError) {
+        throw new MicaDocsError(err.code, `line ${lineOf(text, g.start)}: the construct cannot become markers (${err.code})`);
       }
       throw err;
     }
     const prevEnd = i > 0 ? groups[i - 1]!.end : 0;
     if (placed.text.slice(0, prevEnd) !== doc.slice(0, prevEnd)) {
-      throw new AquaMarkError("critic_placement", `line ${lineOf(text, g.start)}: markers would land inside an earlier construct`);
+      throw new MicaDocsError("critic_placement", `line ${lineOf(text, g.start)}: markers would land inside an earlier construct`);
     }
     doc = placed.text;
     made.unshift({ token, shape, comments: g.comments });
@@ -418,7 +418,7 @@ export interface FromCriticResult {
 
 async function refuseExisting(ws: Workspace, path: string): Promise<void> {
   if ((await ws.store.size(path)) !== null || (await ws.store.isDirectory(path))) {
-    throw new AquaMarkError("exists", `${path} already exists; choose a new file`);
+    throw new MicaDocsError("exists", `${path} already exists; choose a new file`);
   }
 }
 
@@ -448,7 +448,7 @@ export async function convertToCritic(
 }
 
 /**
- * Convert a document in CriticMarkup to AquaMark: markers in the text
+ * Convert a document in CriticMarkup to Mica Markdown: markers in the text
  * and a new thread per construct, attributed to the actor. Without `output`
  * the document is rewritten in place, after re-reading it (spec 8.5); with
  * `output`, a new document is written there (never over an existing file) and
@@ -475,7 +475,7 @@ export async function convertFromCritic(
   for (const t of converted.threads) {
     for (const body of t.comments) {
       if (threads.codePointLength(body) > threads.LIMITS.body) {
-        throw new AquaMarkError("body_too_long", `a comment is over ${threads.LIMITS.body} characters`);
+        throw new MicaDocsError("body_too_long", `a comment is over ${threads.LIMITS.body} characters`);
       }
     }
   }

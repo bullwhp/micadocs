@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
- * Builds the AquaMark website as static files, to be served from the root
+ * Builds the Mica Docs website as static files, to be served from the root
  * of a domain:
  *
- *   index.html        what AquaMark is, with links to the spec, the source and the app
+ *   index.html        what Mica Markdown is and how it is opened, with links to the spec, the source and the app
  *   spec/index.html   the specification, rendered from spec/spec.md
- *   app/              the hosted review app, copied from packages/desk/dist/hosted
+ *   app/              the browser build of the review app, copied from packages/desk/dist/hosted
  *   style.css
  *
  * The pages load nothing but their own style sheet: no script, no font, no
@@ -17,12 +17,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { links } from "@aquamark/core";
+import { links } from "@micadocs/core";
 import { Marked } from "marked";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-export const REPO_URL = "https://github.com/aquamark-md/aquamark";
+export const REPO_URL = "https://github.com/bullwhp/micadocs";
 
 /** The policy every page carries: its own style sheet, and nothing else. */
 export const PAGE_POLICY = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
@@ -55,7 +55,7 @@ function page({ title, description, up, current, body }) {
   <body>
     <a class="skip" href="#main">Skip to the content</a>
     <header class="site-header">
-      <a class="brand" href="${up}">AquaMark</a>
+      <a class="brand" href="${up}">Mica Docs</a>
       <nav aria-label="Site">
         ${nav}
         <a href="${REPO_URL}">Source</a>
@@ -63,7 +63,7 @@ function page({ title, description, up, current, body }) {
     </header>
 ${body}
     <footer class="site-footer">
-      <p>AquaMark is open source under the MIT licence. This site sets no cookies and asks no other site for anything.</p>
+      <p>Mica Docs is open source under the MIT licence. This site sets no cookies and asks no other site for anything.</p>
     </footer>
   </body>
 </html>
@@ -72,14 +72,22 @@ ${body}
 
 function landing() {
   const body = `    <main id="main" class="landing">
-      <h1>AquaMark</h1>
-      <p class="lede">An open format for review and automation in plain Markdown. People and software agents comment on a document, suggest changes, resolve threads and declare scheduled updates, using only files: no server and no database.</p>
-      <p class="status">Version 0.1, unstable: the syntax may change in any 0.x minor version.</p>
+      <h1>Mica Markdown</h1>
+      <p class="lede">An open format for review and automation in plain Markdown, and the open tools that read and write it. People and software agents comment on a document, suggest changes, resolve threads and declare scheduled updates, using only files.</p>
+      <p class="status">Version 0.x, not published: no package is on a registry yet, and the tools are built from the source. The format is at version 0.1. What hosted Mica already writes in it is stable; the rest of its syntax may change in a 0.x minor version. The packages are unstable.</p>
       <ul class="actions">
         <li><a class="button primary" href="spec/">Read the specification</a></li>
         <li><a class="button" href="app/">Open the review app</a></li>
         <li><a class="button" href="${REPO_URL}">Get the source and the tools</a></li>
       </ul>
+
+      <h2>The same files, two ways to open them</h2>
+      <p>The open tools work on a folder on your own computer: any folder, including one your cloud drive already syncs. They need no server, no database and no account, and they read and write the folder through the file system alone.</p>
+      <p>Hosted Mica, at micadocs.com, is a service that opens that same folder from your storage and adds what needs a server, such as sharing and live co-editing.</p>
+      <p>One limit today: the open tools read what hosted Mica writes, but hosted Mica does not yet show a comment, reply or decision that another tool wrote into the same files. They are in the folder, and they show there once that part of the service ships.</p>
+      <p>The format is the contract between the two. What travels with the folder, whichever tool wrote it: the documents; comments, suggestions, replies and decisions; recipes, as text in the document; and links written as paths.</p>
+      <p>What does not travel: a recipe's approval, which is the record of the tool or host that took it and is kept outside the folder; a link written with a host's id for a document, which resolves only on that host; and trust in a sidecar, which the open tools check as untrusted input and a host may decline to show.</p>
+      <p>A synced folder works because everything is files. When two people write the same file at the same moment, the drive keeps its own conflict copy. <a href="spec/#8-several-writers">Section 8 of the specification</a> says how a tool brings two copies of a thread file back together, as the union of their lines. The tools do not merge the text of two copies of a document.</p>
 
       <h2>The format in one screen</h2>
       <p>A comment is an invisible pair of HTML comments around the text it is about. Its thread lives in an append-only JSON Lines file beside the document.</p>
@@ -88,15 +96,17 @@ function landing() {
 notes/.mica/k3J9qzPl2Xa1/manifest.json
 notes/.mica/k3J9qzPl2Xa1/comments/comments.jsonl</code></pre>
       <pre><code>${esc('{"id":"Hc81KxwQ0pZr","thread":"q7Lw2RtY9pXa","kind":"comment","ts":"2026-05-02T09:14:00Z","actor":{"name":"Ines Okafor"},"body":"Does this still hold?"}')}</code></pre>
-      <p>A suggestion is the same idea with <code>s-</code> and <code>s+</code> pairs, and accepting it is a pure text operation. A <code>mica-recipe</code> block declares a scheduled update that runs only once a person approves its exact text. A Markdown renderer that knows nothing of AquaMark shows the document's text and nothing else.</p>
+      <p>A suggestion is the same idea with <code>s-</code> and <code>s+</code> pairs, and accepting it is a pure text operation. A <code>mica-recipe</code> block declares a scheduled update that runs only once a person approves its exact text. A Markdown renderer that knows nothing of Mica Markdown shows the document's text and nothing else.</p>
 
       <h2>The review app</h2>
-      <p>The <a href="app/">review app</a> opens a folder of documents in your browser, so you can comment, suggest, resolve and check links. Your files stay on your computer: nothing is uploaded. If your browser cannot open a folder, try the sample there, or run the app locally:</p>
-      <pre><code>npx --yes @aquamark/desk</code></pre>
+      <p>The <a href="app/">review app</a> is one of the open tools. It opens a folder of documents in your browser, so you can comment, suggest, resolve and check links. Your files stay on your computer: nothing is uploaded. If your browser cannot open a folder, try the sample there, or build the tools from the source and run the app on your own computer, from the root of the source:</p>
+      <pre><code>pnpm install
+pnpm build
+node packages/desk/bin/micadocs-desk path/to/folder</code></pre>
     </main>`;
   return page({
-    title: "AquaMark: review and automation in plain Markdown",
-    description: "An open format for comments, suggestions and scheduled updates in plain Markdown files.",
+    title: "Mica Markdown: review and automation in plain Markdown",
+    description: "An open format for comments, suggestions and scheduled updates in plain Markdown files, with open tools that work on a folder on your own computer.",
     up: "",
     current: "",
     body,
@@ -155,8 +165,8 @@ ${html}
       </main>
     </div>`;
   return page({
-    title: "AquaMark 0.1 specification",
-    description: "The AquaMark 0.1 specification: markers, sidecars, threads, recipes and links in plain Markdown files.",
+    title: "Mica Markdown 0.1 specification",
+    description: "The Mica Markdown 0.1 specification: markers, sidecars, threads, recipes, links and the rendering profile in plain Markdown files.",
     up: "../",
     current: "spec/",
     body,
@@ -177,7 +187,7 @@ export async function build(out = path.join(HERE, "dist"), hosted = path.join(RO
   try {
     await fs.access(path.join(hosted, "index.html"));
   } catch {
-    throw new Error("the hosted review app is not built: run the desk package's build first");
+    throw new Error("the browser build of the review app is not built: run the desk package's build first");
   }
   await fs.rm(out, { recursive: true, force: true });
   await fs.mkdir(path.join(out, "spec"), { recursive: true });

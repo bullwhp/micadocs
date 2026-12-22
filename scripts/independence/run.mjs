@@ -2,7 +2,7 @@
 /**
  * The independence test. It runs in a clean container with nothing but Node
  * and the packed packages, installs them into an empty folder, and drives a
- * whole review through the installed `aquamark` command:
+ * whole review through the installed `micadocs` command:
  *
  *   comment, reply as a second actor from a second process, resolve,
  *   suggest and accept, list recipes, round-trip CriticMarkup, check.
@@ -44,10 +44,10 @@ if (!core || !cli) {
 }
 fs.writeFileSync(path.join(install, "package.json"), JSON.stringify({ name: "independence", private: true }));
 execFileSync("npm", ["install", "--offline", "--no-audit", "--no-fund", "--loglevel=error", path.join(packs, core), path.join(packs, cli)], { cwd: install, stdio: ["ignore", "ignore", "inherit"] });
-const bin = path.join(install, "node_modules", ".bin", "aquamark");
+const bin = path.join(install, "node_modules", ".bin", "micadocs");
 step("install core and cli from packs only", fs.existsSync(bin));
 
-const env = { ...process.env, AQUAMARK_CONFIG_DIR: config };
+const env = { ...process.env, MICADOCS_CONFIG_DIR: config };
 function aq(args, expectCode = 0) {
   const r = spawnSync(bin, args, { cwd: tree, env, encoding: "utf8" });
   if (r.status !== expectCode) {
@@ -94,7 +94,7 @@ step("suggestion accepted into the text", accepted !== null && plan.includes("tw
 const recipes = json(aq(["recipes", "list", ".", "--json"]));
 step("recipes listed, not approved", recipes?.recipes?.length === 1 && recipes.recipes[0].status === "not_approved");
 
-// Round-trip CriticMarkup: AquaMark to CriticMarkup and back.
+// Round-trip CriticMarkup: Mica Markdown to CriticMarkup and back.
 const pending = json(aq(["suggest", "add", "Plan.md", "--quote", "Spring plan", "--with", "Summer plan", "--actor", "Ines Okafor", "--json"]));
 step("second suggestion pending", typeof pending?.thread === "string");
 const before = fs.readFileSync(path.join(tree, "Plan.md"), "utf8");
@@ -103,7 +103,7 @@ const critic = fs.readFileSync(path.join(tree, "Plan.critic.md"), "utf8");
 step("CriticMarkup output holds the replacement construct", critic.includes("{~~") && critic.includes("~>") && !critic.includes("<!--mica:"));
 step("converted back from CriticMarkup", aq(["convert", "Plan.critic.md", "--from", "criticmarkup", "--output", "Plan.back.md", "--actor", "Ines Okafor"]) !== null);
 const back = fs.readFileSync(path.join(tree, "Plan.back.md"), "utf8");
-const { markers } = await import(path.join(install, "node_modules", "@aquamark", "core", "dist", "index.js"));
+const { markers } = await import(path.join(install, "node_modules", "@micadocs", "core", "dist", "index.js"));
 const shapes = (text) => markers.scan(text).tokens.map((tok) => markers.shape(text, tok)?.kind ?? "comment").sort().join(",");
 step("round trip keeps the document text", markers.strip(back) === markers.strip(before));
 step("round trip keeps the suggestion's shape", shapes(back).includes("replace"));
@@ -111,7 +111,7 @@ step("round trip keeps the suggestion's shape", shapes(back).includes("replace")
 step("check passes on the tree", aq(["check", "."]) !== null);
 
 // Search the installed packages for host-specific code.
-const roots = ["core", "cli"].map((p) => path.join(install, "node_modules", "@aquamark", p));
+const roots = ["core", "cli"].map((p) => path.join(install, "node_modules", "@micadocs", p));
 const forbidden = [
   ["network module", /\b(?:node:)?(?:https?|http2|net|tls|dgram|dns)["']/],
   ["network call", /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b/],

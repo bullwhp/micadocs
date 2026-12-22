@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
  * When a note is open in an editor, the plugin applies its edits through
- * @aquamark/codemirror's commands. These tests run every note-changing action
+ * @micadocs/codemirror's commands. These tests run every note-changing action
  * with a writer that does exactly that on an editor state, and check that the
  * command's result is, byte for byte, the text review.ts planned with core.
  */
 import { describe, expect, it } from "vitest";
-import { AquaMarkError, markers, type FileStore } from "@aquamark/core";
+import { MicaDocsError, markers, type FileStore } from "@micadocs/core";
 import { EditorState } from "@codemirror/state";
 import * as review from "../src/review";
 import { planTransaction, rollbackTransaction } from "../src/editor";
@@ -35,7 +35,7 @@ function editorWriter(store: FileStore, seen: { viaEditor: number }): review.Doc
   return {
     async apply(e) {
       const text = (await store.readText(e.path)) as string;
-      if (text !== e.before) throw new AquaMarkError("stale_document", "the note changed");
+      if (text !== e.before) throw new MicaDocsError("stale_document", "the note changed");
       if (!e.op) throw new Error("a note edit without an operation");
       const tr = planTransaction(EditorState.create({ doc: text }), { ...e, op: e.op });
       seen.viaEditor += 1;
@@ -146,7 +146,7 @@ describe("note edits through the editor commands", () => {
     const doc = "Hello there.";
     const state = EditorState.create({ doc });
     const edit = { path: NOTE, before: doc, after: doc, op: { kind: "accept" as const, token: "abcdefgh" } };
-    expect(() => planTransaction(state, edit)).toThrow(AquaMarkError);
+    expect(() => planTransaction(state, edit)).toThrow(MicaDocsError);
   });
 
   it("rolls back only when the editor still holds the edit's result", () => {

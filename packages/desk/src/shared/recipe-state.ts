@@ -33,7 +33,7 @@ export interface RecipeStateData {
   } | null;
 }
 
-/** What the local server offers for recipes. The hosted app has none: see the Recipes panel. */
+/** What the local server offers for recipes. The browser build has none: see the Recipes panel. */
 export interface RecipeHost {
   state(path: string): Promise<RecipeStateData>;
   approve(path: string, name: string): Promise<RecipeStateData>;

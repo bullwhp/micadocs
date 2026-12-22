@@ -28,7 +28,7 @@
  * due and its block still matches an approval; copy every file the run may
  * touch into a temporary folder outside the tree, and note the size and
  * change time of every other file in the tree; start the program with no
- * shell, in the root, with the AQUAMARK_ variables and the preamble and
+ * shell, in the root, with the MICADOCS_ variables and the preamble and
  * instructions on standard input; on exit, timeout or interruption, kill its
  * process group; read the tree again and judge the run with core's
  * `judgeRun`; on any violation put every copied file back and delete every
@@ -47,7 +47,7 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { AquaMarkError, recipes, type Actor, type Recipe } from "@aquamark/core";
+import { MicaDocsError, recipes, type Actor, type Recipe } from "@micadocs/core";
 import { PROGRAM_NAME } from "../meta.generated.js";
 import {
   approvalsPath,
@@ -674,7 +674,7 @@ async function runOne(
   const watched = watchPredicate(recipe, doc);
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), `${PROGRAM_NAME}-run-`));
   try {
-    if (isInside(ws.root, await realish(tmp))) throw new AquaMarkError("temp_in_tree", "the temporary folder is inside the tree; the copy must live outside it");
+    if (isInside(ws.root, await realish(tmp))) throw new MicaDocsError("temp_in_tree", "the temporary folder is inside the tree; the copy must live outside it");
     const before = await readTree(ws.root, watched);
     const copies = new Map<string, Copied>();
     let n = 0;
@@ -785,7 +785,7 @@ export async function runRecipes(ws: Workspace, options: RunOptions): Promise<Ru
   const timeout = options.timeout ?? DEFAULT_TIMEOUT;
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > MAX_TIMEOUT) throw new UsageError("usage", `timeout takes whole seconds from 1 to ${MAX_TIMEOUT}`);
   const dryRun = options.dryRun === true;
-  if (isInside(ws.root, await realish(stateDir(ws)))) throw new AquaMarkError("config_in_tree", "the config directory is inside the tree; run records must live outside it");
+  if (isInside(ws.root, await realish(stateDir(ws)))) throw new MicaDocsError("config_in_tree", "the config directory is inside the tree; run records must live outside it");
 
   const at = nowOf(ws);
   const approvals = await readApprovals(ws);

@@ -1,12 +1,13 @@
-# The AquaMark website
+# The Mica Docs website
 
 A small static site, built by one script, [build.mjs](build.mjs):
 
-- `index.html`: what AquaMark is, with links to the specification, the
-  source and the review app;
+- `index.html`: what Mica Markdown is and the two ways to open its files,
+  with links to the specification, the source and the review app;
 - `spec/`: the specification, rendered from [spec/spec.md](../spec/spec.md),
   with a fragment on every heading;
-- `app/`: the hosted review app, copied from `packages/desk/dist/hosted`.
+- `app/`: the browser build of the review app, copied from
+  `packages/desk/dist/hosted`.
 
 The pages load only their own style sheet: no script, no font, no image
 from anywhere, no cookies and no tracking. Raw HTML in the specification is

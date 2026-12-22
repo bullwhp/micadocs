@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { AquaMarkError, type FileStore } from "../../src/index.js";
+import { MicaDocsError, type FileStore } from "../../src/index.js";
 import { scan } from "../../src/markers/index.js";
 import { memoryStore, sidecarPaths } from "../../src/threads/index.js";
 import {
@@ -73,7 +73,7 @@ async function codeOf(p: Promise<unknown> | (() => unknown)): Promise<string> {
   try {
     await (typeof p === "function" ? p() : p);
   } catch (err) {
-    return err instanceof AquaMarkError ? err.code : "other";
+    return err instanceof MicaDocsError ? err.code : "other";
   }
   return "none";
 }

@@ -1,7 +1,7 @@
-# Using AquaMark with OpenKnowledge
+# Using Mica Markdown with OpenKnowledge
 
 > [!WARNING]
-> **Do not edit notes that hold AquaMark threads in OpenKnowledge's editor.**
+> **Do not edit notes that hold Mica Markdown threads in OpenKnowledge's editor.**
 > Saving a note there rewrites its HTML comments. It adds a space inside each
 > one, so `<!--mica:c:…-->` becomes `<!-- mica:c:… -->`, which is no longer a
 > marker, and it joins comments that sit side by side into one, which cannot
@@ -20,25 +20,27 @@ The examples use a project folder called `harbor-notes`.
 
 OpenKnowledge's documentation says it has no MCP client of its own: other MCP
 servers go in the configuration of the agent tool that uses them. Wherever that
-tool starts MCP servers over stdio, the AquaMark server is started with:
+tool starts MCP servers over stdio, the Mica Markdown server is started with:
 
 ```sh
-npx --yes @aquamark/mcp
+node /path/to/micadocs/packages/mcp/bin/micadocs-mcp
 ```
 
-Checked: run from `harbor-notes`, the server answered `initialize` and
-`tools/list` over stdio and listed 16 tools.
+That is the command from a checkout of this repository, after `pnpm install`
+and `pnpm build`; no package is on a registry yet. Checked: run from
+`harbor-notes`, the server answered `initialize` and `tools/list` over stdio
+and listed 16 tools.
 
 ## The skill
 
 OpenKnowledge's documentation says a project skill is a folder holding
 `SKILL.md` inside the project's agent skills folder, and that `.agents/skills/`
 is used when `.agents/` exists. From `harbor-notes`, with a clone of this
-repository at `../aquamark`:
+repository at `../micadocs`:
 
 ```sh
-mkdir -p .agents/skills/aquamark
-cp ../aquamark/skills/aquamark/SKILL.md .agents/skills/aquamark/SKILL.md
+mkdir -p .agents/skills/micadocs
+cp ../micadocs/skills/micadocs/SKILL.md .agents/skills/micadocs/SKILL.md
 ```
 
 Checked: the copy is the same, byte for byte, as the repository's file, and its

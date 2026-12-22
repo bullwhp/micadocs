@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
  * What the command's `check` reports, run in the browser over the storage
- * interface. The browser build points `@aquamark/cli/ops` at the `check`
+ * interface. The browser build points `@micadocs/cli/ops` at the `check`
  * module alone (see vite.config.ts): it reads only through the store it is
  * given, so nothing of the command that needs the local disk is bundled.
  */
-import { check, type CheckResult, type CheckWarning, type Problem } from "@aquamark/cli/ops";
-import type { FileStore } from "@aquamark/core";
+import { check, type CheckResult, type CheckWarning, type Problem } from "@micadocs/cli/ops";
+import type { FileStore } from "@micadocs/core";
 
 export type { CheckResult, CheckWarning, Problem };
 

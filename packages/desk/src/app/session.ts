@@ -6,7 +6,7 @@
  * person chooses to reload or to keep their text as a copy. Nothing is ever
  * overwritten silently.
  */
-import { markers } from "@aquamark/core";
+import { markers } from "@micadocs/core";
 import { decodeText } from "../storage/file-store.js";
 import { StorageError, isStorageError, type Storage } from "../storage/types.js";
 

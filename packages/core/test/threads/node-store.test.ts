@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AquaMarkError } from "../../src/index.js";
+import { MicaDocsError } from "../../src/index.js";
 import { nodeStore } from "../../src/threads/node-store.js";
 import { appendLine, ensureSidecar, moveDocument, readThreads } from "../../src/threads/index.js";
 
@@ -12,7 +12,7 @@ let root: string;
 let outside: string;
 
 beforeEach(() => {
-  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "aquamark-store-")));
+  tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "micadocs-store-")));
   root = path.join(tmp, "root");
   outside = path.join(tmp, "outside");
   fs.mkdirSync(root);
@@ -28,9 +28,9 @@ async function code(p: Promise<unknown>): Promise<string> {
   try {
     await p;
   } catch (err) {
-    expect(err).toBeInstanceOf(AquaMarkError);
+    expect(err).toBeInstanceOf(MicaDocsError);
     expect((err as Error).message).not.toContain("private words");
-    return (err as AquaMarkError).code;
+    return (err as MicaDocsError).code;
   }
   return "no error";
 }

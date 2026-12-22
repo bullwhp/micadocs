@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** Shared pieces for the tests: a seeded random source, a clock, and a note writer over a store. */
-import { AquaMarkError, type FileStore } from "@aquamark/core";
+import { MicaDocsError, type FileStore } from "@micadocs/core";
 import type { DocumentEdit, DocumentWriter, ReviewEnv } from "../src/review";
 import { adapterStore } from "../src/store";
 import { fakeAdapter, fakeNormalize, type FakeAdapter } from "./fake-adapter";
@@ -35,7 +35,7 @@ export function steppingClock(start = Date.UTC(2026, 10, 2, 9, 0, 0)): () => Dat
 export function storeWriter(store: FileStore, log: DocumentEdit[] = []): DocumentWriter {
   return {
     async apply(e) {
-      if ((await store.readText(e.path)) !== e.before) throw new AquaMarkError("stale_document", "the note changed");
+      if ((await store.readText(e.path)) !== e.before) throw new MicaDocsError("stale_document", "the note changed");
       log.push(e);
       await store.writeText(e.path, e.after);
     },

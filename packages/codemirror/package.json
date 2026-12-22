@@ -1,11 +1,11 @@
 {
-  "name": "@aquamark/codemirror",
+  "name": "@micadocs/codemirror",
   "version": "0.1.2",
-  "description": "An editor extension that makes a Markdown source editor aware of AquaMark markers: hidden markers, styled anchors and suggestions, safe edits, and commands built on @aquamark/core.",
+  "description": "An editor extension that makes a Markdown source editor aware of Mica Markdown markers: hidden markers, styled anchors and suggestions, safe edits, and commands built on @micadocs/core.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aquamark-md/aquamark.git",
+    "url": "git+https://github.com/bullwhp/micadocs.git",
     "directory": "packages/codemirror"
   },
   "type": "module",
@@ -29,7 +29,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@aquamark/core": "workspace:*"
+    "@micadocs/core": "workspace:*"
   },
   "peerDependencies": {
     "@codemirror/state": "^6.4.0",

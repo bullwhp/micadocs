@@ -7,7 +7,7 @@
  * Names are kept exactly as written in the file. They are claims (spec 7.3),
  * so nothing here marks one as verified.
  */
-import { markers, type FoldResult, type FoldedThread, type MarkerScan, type ThreadShape } from "@aquamark/core";
+import { markers, type FoldResult, type FoldedThread, type MarkerScan, type ThreadShape } from "@micadocs/core";
 
 /** One comment of a thread, after edits and deletes. */
 export interface PanelComment {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The AquaMark core library: markers, placement, threads and sidecars,
+ * The Mica Markdown core library: markers, placement, threads and sidecars,
  * review actions, recipes, links and the rendering profile, as pure functions
  * over text and a small storage interface. No runtime dependencies, no
  * network, no DOM.

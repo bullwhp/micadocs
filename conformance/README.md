@@ -1,7 +1,8 @@
-# AquaMark conformance suite
+# Mica Markdown conformance suite
 
-This folder holds the conformance cases for AquaMark 0.1 and a runner that
-tests any implementation, in any language, through a command.
+This folder holds the conformance cases for Mica Markdown 0.1 and a runner that
+tests any implementation, in any language, through a command. There are 866
+cases in 13 areas.
 
 ## Layout
 
@@ -46,8 +47,25 @@ texts are not plain ASCII never compare offsets.
 
 ## Areas and operations
 
-An area may describe further operations in a `README.md` inside its own
-folder under `cases/`.
+| Area | Cases | Described |
+|---|---:|---|
+| `chart-policy` | 30 | below |
+| `links` | 68 | below |
+| `markdown-extensions` | 15 | below |
+| `markers` | 28 | below |
+| `math-delimiters` | 79 | below |
+| `placement` | 213 | below |
+| `recipe-blocks` | 12 | below |
+| `recipe-due` | 34 | below, and in `cases/recipe-due/README.md` |
+| `recipe-runs` | 60 | in `cases/recipe-runs/README.md` |
+| `recipe-schedules` | 59 | below |
+| `sidecar` | 45 | in `cases/sidecar/README.md` |
+| `table-breaks` | 28 | below |
+| `threads` | 195 | in `cases/threads/README.md` |
+| total | 866 | |
+
+An area may describe its operations in a `README.md` inside its own folder
+under `cases/`, as four of them do.
 
 ### `markers` (spec 4)
 
@@ -137,34 +155,69 @@ scheduled time lies after the last run (or the approval) and at or before now,
 the latest such time or null, and the next scheduled time. See
 `cases/recipe-due/README.md`.
 
-### `markdown-extensions` (spec 11)
+### `markdown-extensions` (spec 11.2, 11.3, 11.5)
 
 `op: "extensions"`, `markdown`, `want` (a list of `alerts` and `footnotes`).
-Answer: the keys asked for. `alerts` has one entry per block quote, nested
-quotes included, in document order: `note`, `tip`, `important`, `warning`,
-`caution` or null. `footnotes` is `{order, undefined, unused}`.
+Answer: the keys asked for. `alerts` is the key for callouts (spec 11.2): it
+has one entry per block quote, nested quotes included, in document order:
+`note`, `tip`, `important`, `warning`, `caution` or null. `footnotes` is
+`{order, undefined, unused}`.
 
 `op: "table-tasks"`, `markdown` holding one table. Answer: `{"cells": rows}`,
 each cell `true`, `false` or null, header row included.
 
-### `math-delimiters` (spec 11)
+### `math-delimiters` (spec 11.6)
 
 `op: "math"`, `markdown`. Answer: `{"spans": [{"kind": "inline" | "display", "tex"}]}`.
 
-### `chart-policy` (spec 11, 12.5)
+### `chart-policy` (spec 11.7, 12.5)
 
 `op: "chart"`, `source`, the text of a `vega-lite` fence. Answer:
 `{"ok": true}` or `{"ok": false, "violation", "line"?, "column"?}`. The caps
 and the messages a reader may show are in `cases/chart-policy/messages.json`.
 
-### `table-breaks` (spec 11)
+### `table-breaks` (spec 11.10)
 
 `op: "mend"`, `before`, `replaced`, `agent`, `after`: an agent replaced
 `replaced` with `agent` in a document that read `before + replaced + after`.
 Answer: `{"text": the mended document, "tables": n}`. `tags` notes what a case
 is about and is not part of the answer.
 
+Spec 11.10 is informative: these cases record what the reference
+implementation does, and no level depends on them.
+
 ## Running it
+
+From the repository's root, after `pnpm build`:
+
+```sh
+pnpm conformance
+```
+
+This runs every case against the reference implementation, `@micadocs/core`,
+in batch mode and with `--strict`, and writes the report to
+`conformance/reports/micadocs-js.json` and `conformance/reports/micadocs-js.md`.
+It prints one row for each area, and a total:
+
+```text
+area                  cases  pass  xfail  fail  unsupported
+chart-policy          30     30    0      0     0
+links                 68     68    0      0     0
+markdown-extensions   15     15    0      0     0
+markers               28     28    0      0     0
+math-delimiters       79     79    0      0     0
+placement             213    213   0      0     0
+recipe-blocks         12     12    0      0     0
+recipe-due            34     34    0      0     0
+recipe-runs           60     60    0      0     0
+recipe-schedules      59     59    0      0     0
+sidecar               45     45    0      0     0
+table-breaks          28     28    0      0     0
+threads               195    195   0      0     0
+total                 866    866   0      0     0
+```
+
+To test another implementation, give the runner its command:
 
 ```sh
 node conformance/run.mjs --impl "<command>" --report conformance/reports/<name>
@@ -198,9 +251,14 @@ cases with `--strict` and publishing the report, for example by adding it to
 | Reviewer | Writer, plus end-to-end review cases |
 | Runner | Reviewer, plus `recipe-blocks`, `recipe-schedules`, `recipe-runs`, `recipe-due` |
 
-`links`, `markdown-extensions`, `math-delimiters`, `chart-policy` and
-`table-breaks` test the link rules and rendering profile, which every level
-may use.
+The suite holds no end-to-end review cases in this version, so a report from
+it supports a claim of Reader or Writer, and not of Reviewer or Runner.
+
+`links`, `markdown-extensions`, `math-delimiters` and `chart-policy` test
+the link rules (spec 10) and the rendering profile (spec 11), which every
+level may use. The parts of the rendering profile that the spec marks
+informative have no cases, except spec 11.10: `table-breaks` records what the
+reference implementation does there.
 
 ## Adding a case
 

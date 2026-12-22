@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 /**
  * The marker index: every marker of the document, found with
- * `@aquamark/core` and kept up to date as the document changes.
+ * `@micadocs/core` and kept up to date as the document changes.
  *
  * Positions are editor positions. The editor counts a line break as one
  * position whatever the line separator, and markers never hold a line break,
  * so the index scans the document joined with "\n" and its offsets are
  * positions.
  */
-import { markers, type MarkerSegment } from "@aquamark/core";
+import { markers, type MarkerSegment } from "@micadocs/core";
 import { StateField, type EditorState, type Text } from "@codemirror/state";
 
 /** One marker as core counts it: its guard, if it has one, is part of it. */

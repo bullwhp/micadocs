@@ -1,0 +1,22 @@
+{
+  "_comment": "What is drawn beyond plain Markdown. `fences` lists every fence language marked for drawing, each with the opening line that selects it. `extensions` names every Markdown extension drawn. `alert_types` is the closed set of callout types.",
+  "fences": [
+    { "language": "mermaid", "literal": "```mermaid" },
+    { "language": "vega-lite", "literal": "```vega-lite" },
+    { "language": "wirelith", "literal": "```wirelith" }
+  ],
+  "extensions": [
+    "tables",
+    "task lists",
+    "table cell checkboxes",
+    "strikethrough",
+    "autolinks",
+    "footnotes",
+    "callouts",
+    "collapsible sections",
+    "page breaks",
+    "math",
+    "recipes"
+  ],
+  "alert_types": ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]
+}

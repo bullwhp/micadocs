@@ -70,7 +70,7 @@ describe("the site", () => {
   it("refuses to build without the review app, writing nothing", async () => {
     const empty = await fs.mkdtemp(path.join(os.tmpdir(), "site-empty-"));
     const target = path.join(empty, "out");
-    await expect(build(target, path.join(empty, "no-app"))).rejects.toThrow("the hosted review app is not built");
+    await expect(build(target, path.join(empty, "no-app"))).rejects.toThrow("the browser build of the review app is not built");
     await expect(fs.access(target)).rejects.toThrow();
     await fs.rm(empty, { recursive: true, force: true });
   });
