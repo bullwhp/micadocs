@@ -103,10 +103,18 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          # Dependencies first: core, then the editor extension, the
-          # command, the server, and the review app, which depends on core
-          # and the command.
-          names=(core codemirror cli mcp desk)
+          # Dependencies first: core; then the three packages that need
+          # only core (the editor extension, the renderer, the diagrams);
+          # then the editor, which needs those three; then the command, the
+          # server, and the review app, which depends on core and the
+          # command. Every folder under packages/ is named here, and the
+          # check below fails the release if one is missing.
+          names=(core codemirror render diagrams editor cli mcp desk)
+          packed=("$PACKS"/micadocs-*.tgz)
+          if [ "${#packed[@]}" -ne "${#names[@]}" ]; then
+            echo "expected ${#names[@]} archives, found ${#packed[@]}: a package is packed but not named here, or named but not packed"
+            exit 1
+          fi
           # Check every archive before publishing any, so a missing or
           # doubled archive stops the release before anything is published.
           for name in "${names[@]}"; do
