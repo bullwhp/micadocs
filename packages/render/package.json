@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/render",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a Mica Markdown document into sanitized HTML: callouts, footnotes, tables, task boxes, math, recipe cards and placeholders for diagrams, with every link, image and raw tag checked.",
   "license": "MIT",
   "repository": {

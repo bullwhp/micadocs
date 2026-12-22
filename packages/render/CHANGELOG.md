@@ -1,5 +1,13 @@
 # @micadocs/render
 
+## 0.1.1
+
+### Patch Changes
+
+- 82ec3a6: The READMEs give the npm install line for each package, now that the packages are on the registry. Nothing in the code changes.
+- Updated dependencies [82ec3a6]
+  - @micadocs/core@0.3.1
+
 ## 0.1.0
 
 ### Minor Changes

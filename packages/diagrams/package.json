@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/diagrams",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Draws the diagram, chart and wireframe code fences of a Mica Markdown document as sanitized SVG, with no framework.",
   "license": "MIT",
   "repository": {

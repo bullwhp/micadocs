@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/desk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A small web app for editing and reviewing a folder of Mica Markdown documents: a live-preview editor, a rendered reading view, comments, suggestions, problems and recipes, in the browser, with files kept on the user's machine.",
   "license": "MIT",
   "repository": {

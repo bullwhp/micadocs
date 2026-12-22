@@ -25,7 +25,7 @@ pnpm install
 pnpm build
 node packages/mcp/bin/micadocs-mcp --root path/to/tree     # serve the tree under path/to/tree
 node packages/mcp/bin/micadocs-mcp                         # serve the current directory
-node packages/mcp/bin/micadocs-mcp --version               # e.g. "micadocs-mcp 0.3.0 (format 0.1)"
+node packages/mcp/bin/micadocs-mcp --version               # e.g. "micadocs-mcp 0.3.1 (format 0.1)"
 node packages/mcp/bin/micadocs-mcp --help
 ```
 

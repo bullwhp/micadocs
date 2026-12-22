@@ -44,7 +44,7 @@ root (default: the current directory); nothing resolves outside it. Every
 command takes `--actor <name>`, `--via <agent>` and `--json`.
 
 ```text
-micadocs --version                          package version and format version, e.g. "micadocs 0.3.0 (format 0.1)"
+micadocs --version                          package version and format version, e.g. "micadocs 0.3.1 (format 0.1)"
 micadocs --help
 micadocs check <path>... [--json]
 micadocs repair <doc> --actor <name> [--json]

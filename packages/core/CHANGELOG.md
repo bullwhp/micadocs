@@ -1,4 +1,10 @@
-# @aquamark/core
+# @micadocs/core
+
+## 0.3.1
+
+### Patch Changes
+
+- 82ec3a6: The READMEs give the npm install line for each package, now that the packages are on the registry. Nothing in the code changes.
 
 ## 0.3.0
 

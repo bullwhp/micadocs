@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Markers, threads, recipes, links and the rendering profile of the Mica Markdown format, as pure functions.",
   "license": "MIT",
   "repository": {
