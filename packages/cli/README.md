@@ -7,12 +7,18 @@ asks, on top of [@micadocs/core](../core). The level claimed is Writer,
 because the conformance suite has no Reviewer cases: see
 [IMPLEMENTATIONS.md](../../IMPLEMENTATIONS.md).
 
-Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
+Status: 0.x, unstable. Node 22 or newer.
 
 ## Running it
 
-Until the first release, build the command from a checkout of this
-repository, from the repository's root:
+Install the command from the npm registry:
+
+```sh
+npm install --global @micadocs/cli
+micadocs --version
+```
+
+Or build it from a checkout of this repository, from the repository's root:
 
 ```sh
 pnpm install
@@ -20,8 +26,8 @@ pnpm build
 node packages/cli/bin/micadocs --version
 ```
 
-To call it by name from any folder, as the rest of this document does,
-define a function while your shell is in the repository's root:
+From a checkout, to call it by name from any folder, as the rest of this
+document does, define a function while your shell is in the repository's root:
 
 ```sh
 MICADOCS_REPO="$PWD"

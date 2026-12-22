@@ -16,13 +16,16 @@ Turns a [Mica Markdown 0.1](../../spec/spec.md) document into sanitized HTML.
 The package has no UI framework and makes no network request. It treats
 every document as untrusted: see [the security model](#security-model).
 
-Status: version 0.1.0, not published yet, unstable.
+Status: 0.x, unstable.
 
 ## Install
 
-The package is not published to the npm registry yet. Until it is, use it
-from this repository's workspace: run `pnpm install` and `pnpm build` at the
-repository root, and depend on it from another package of the workspace:
+```sh
+npm install @micadocs/render
+```
+
+Inside this repository, run `pnpm install` and `pnpm build` at the root, and
+depend on it from another package of the workspace:
 
 ```json
 { "dependencies": { "@micadocs/render": "workspace:*" } }

@@ -7,12 +7,16 @@ small storage interface. No runtime dependencies, no network access.
 It implements the Writer level of [Mica Markdown 0.1](../../spec/spec.md). The
 [`micadocs` command](../cli) and the [MCP server](../mcp) are built on it.
 
-Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
+Status: 0.x, unstable. Node 22 or newer.
 
 ## Install
 
-Until the first release, build it from a checkout of this repository, from
-the repository's root:
+```sh
+npm install @micadocs/core
+```
+
+To work on the package itself, build it from a checkout of this repository,
+from the repository's root:
 
 ```sh
 pnpm install
@@ -20,14 +24,7 @@ pnpm build
 ```
 
 Inside the repository, a package depends on it as a workspace package
-(`"@micadocs/core": "workspace:*"`). For another project, pack it and install
-the archive:
-
-```sh
-pnpm -r --filter @micadocs/core exec pnpm pack --pack-destination /tmp/micadocs-packs
-cd path/to/your/project
-npm install /tmp/micadocs-packs/micadocs-core-*.tgz
-```
+(`"@micadocs/core": "workspace:*"`).
 
 ## Use
 

@@ -27,7 +27,8 @@ node /path/to/micadocs/packages/mcp/bin/micadocs-mcp
 ```
 
 That is the command from a checkout of this repository, after `pnpm install`
-and `pnpm build`; no package is on a registry yet. Checked: run from
+and `pnpm build`; an installed copy of `@micadocs/mcp` has the command
+`micadocs-mcp`. Checked: run from
 `harbor-notes`, the server answered `initialize` and `tools/list` over stdio
 and listed 16 tools.
 

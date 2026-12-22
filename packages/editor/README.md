@@ -5,7 +5,8 @@ Mica's live-preview Markdown editor, as a set of extensions for the
 stylesheets that go with them. It has no UI framework: an application mounts
 it in a page and passes it a small host object.
 
-**Status: 0.x, not published yet.** Names and signatures may still change.
+**Status: 0.x, on the npm registry as `@micadocs/editor`.** Names and
+signatures may still change.
 The package holds:
 
 - `micaEditor`, the function that assembles the Markdown editor, with three

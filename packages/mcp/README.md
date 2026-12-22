@@ -7,12 +7,18 @@ operations as the `micadocs` command, through
 [`@micadocs/cli/ops`](../cli/README.md#the-library-micadocscliops), so both
 tools behave the same way.
 
-Status: 0.x, unstable, and not on a package registry yet. Node 22 or newer.
+Status: 0.x, unstable. Node 22 or newer.
 
 ## Running it
 
-Until the first release, build the server from a checkout of this
-repository, from the repository's root:
+Install the server from the npm registry:
+
+```sh
+npm install --global @micadocs/mcp
+micadocs-mcp --root path/to/tree
+```
+
+Or build it from a checkout of this repository, from the repository's root:
 
 ```sh
 pnpm install

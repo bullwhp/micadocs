@@ -18,16 +18,19 @@ as sharing and live co-editing. The app never runs a recipe.
 
 ## Start it
 
-You need Node 22 or newer, and a checkout of this repository. The package is
-not on a registry yet, so the app is started from the checkout:
+You need Node 22 or newer:
+
+```sh
+npx --yes @micadocs/desk [folder] [--port <n>] [--no-open]
+```
+
+From a checkout of this repository, build first and start it from the
+repository's root, with the same options:
 
 ```sh
 pnpm install && pnpm build
 node packages/desk/bin/micadocs-desk [folder] [--port <n>] [--no-open]
 ```
-
-After the first release, the one-line form will be
-`npx --yes @micadocs/desk [folder]`, with the same options.
 
 - `folder`: the folder to review. Default: the current folder.
 - `--port <n>`: listen on this port (1024 to 65535). Default: a free port.

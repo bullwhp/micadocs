@@ -74,7 +74,7 @@ function landing() {
   const body = `    <main id="main" class="landing">
       <h1>Mica Markdown</h1>
       <p class="lede">An open format for review and automation in plain Markdown, and the open tools that read and write it. People and software agents comment on a document, suggest changes, resolve threads and declare scheduled updates, using only files.</p>
-      <p class="status">Version 0.x, not published: no package is on a registry yet, and the tools are built from the source. The format is at version 0.1. What hosted Mica already writes in it is stable; the rest of its syntax may change in a 0.x minor version. The packages are unstable.</p>
+      <p class="status">Version 0.x. The packages are on the npm registry under <code>@micadocs</code>. The format is at version 0.1. What hosted Mica already writes in it is stable; the rest of its syntax may change in a 0.x minor version. The packages are unstable.</p>
       <ul class="actions">
         <li><a class="button primary" href="spec/">Read the specification</a></li>
         <li><a class="button" href="app/">Open the review app</a></li>
@@ -99,10 +99,8 @@ notes/.mica/k3J9qzPl2Xa1/comments/comments.jsonl</code></pre>
       <p>A suggestion is the same idea with <code>s-</code> and <code>s+</code> pairs, and accepting it is a pure text operation. A <code>mica-recipe</code> block declares a scheduled update that runs only once a person approves its exact text. A Markdown renderer that knows nothing of Mica Markdown shows the document's text and nothing else.</p>
 
       <h2>The review app</h2>
-      <p>The <a href="app/">review app</a> is one of the open tools. It opens a folder of documents in your browser, so you can comment, suggest, resolve and check links. Your files stay on your computer: nothing is uploaded. If your browser cannot open a folder, try the sample there, or build the tools from the source and run the app on your own computer, from the root of the source:</p>
-      <pre><code>pnpm install
-pnpm build
-node packages/desk/bin/micadocs-desk path/to/folder</code></pre>
+      <p>The <a href="app/">review app</a> is one of the open tools. It opens a folder of documents in your browser, so you can comment, suggest, resolve and check links. Your files stay on your computer: nothing is uploaded. If your browser cannot open a folder, try the sample there, or run the app on your own computer, with Node 22 or newer:</p>
+      <pre><code>npx --yes @micadocs/desk path/to/folder</code></pre>
     </main>`;
   return page({
     title: "Mica Markdown: review and automation in plain Markdown",

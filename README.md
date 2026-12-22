@@ -8,8 +8,8 @@ resolve threads and declare scheduled updates.
 
 Formerly AquaMark. The format and its syntax are unchanged.
 
-**Status: 0.x, not published.** No package is on a registry yet: the tools
-are built from this repository. The format is at version 0.1. What hosted
+**Status: 0.x.** The packages are on the npm registry under `@micadocs`.
+The format is at version 0.1. What hosted
 Mica already writes in it is stable; the rest of its syntax may change in a
 0.x minor version. The packages are unstable: their commands, functions and
 output may change in any 0.x version.
@@ -113,16 +113,23 @@ version for software agents in [spec/ai-spec.md](spec/ai-spec.md).
 
 ## Install
 
-Nothing is published to a package registry yet. Until the first release, the
-packages are built from a checkout of this repository, with Node 22 or newer
-and pnpm:
+The packages are on the npm registry under `@micadocs`. They need Node 22 or
+newer. The command, `micadocs`:
+
+```sh
+npm install --global @micadocs/cli
+micadocs --version
+```
+
+To work on the packages themselves, build them from a checkout of this
+repository, with pnpm:
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-The command, `micadocs`, from the repository's root:
+The command from the repository's root:
 
 ```sh
 node packages/cli/bin/micadocs --version
@@ -173,10 +180,6 @@ markers.strip(text); // the document without its markers
 An installed copy of a command also answers to its earlier name, such as
 `aquamark`.
 
-**After the first release.** The packages will be on the npm registry under
-the `@micadocs` scope, and installing the command will be one line,
-`npm install --global @micadocs/cli`. It does not work today.
-
 ## The review app
 
 `@micadocs/desk` is a small web app for editing and reviewing a folder of
@@ -184,10 +187,10 @@ documents: write in a live-preview editor, read the document rendered, with
 its math and diagrams drawn, comment, suggest changes, decide on them,
 resolve threads, check links and look at recipes, all written to plain files
 in the format. Run it on your own
-computer (Node 22 or newer), from the repository's root after `pnpm build`:
+computer (Node 22 or newer):
 
 ```sh
-node packages/desk/bin/micadocs-desk path/to/folder
+npx --yes @micadocs/desk path/to/folder
 ```
 
 It serves the app on 127.0.0.1 only, through a printed address that works

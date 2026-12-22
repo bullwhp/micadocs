@@ -19,12 +19,18 @@ UI framework: it reads and writes only the editor's document. Writing thread
 lines into the sidecar is the host's job, and the host learns what it needs
 through three facets.
 
-Status: 0.x, unstable, and not on a package registry yet.
+Status: 0.x, unstable.
 
 ## Install
 
-Until the first release, build the package from a checkout of this
-repository, from the repository's root:
+Install it with the two peer packages:
+
+```sh
+npm install @micadocs/codemirror @codemirror/state @codemirror/view
+```
+
+To work on the package itself, build it from a checkout of this repository,
+from the repository's root:
 
 ```sh
 pnpm install
@@ -32,15 +38,7 @@ pnpm build
 ```
 
 Inside the repository, a package depends on it as a workspace package
-(`"@micadocs/codemirror": "workspace:*"`), as `packages/editor` does. For
-another project, pack it with `@micadocs/core`, which it depends on, and
-install both archives with the two peer packages:
-
-```sh
-pnpm -r --filter @micadocs/core --filter @micadocs/codemirror exec pnpm pack --pack-destination /tmp/micadocs-packs
-cd path/to/your/project
-npm install /tmp/micadocs-packs/micadocs-core-*.tgz /tmp/micadocs-packs/micadocs-codemirror-*.tgz @codemirror/state @codemirror/view
-```
+(`"@micadocs/codemirror": "workspace:*"`), as `packages/editor` does.
 
 `@codemirror/state` (6.4.0 or newer) and `@codemirror/view` (6.33.0 or newer,
 for its clipboard filters) are peer dependencies: the host supplies them.

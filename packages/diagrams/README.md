@@ -18,13 +18,16 @@ The three libraries are heavy. Each is loaded with a dynamic `import()` the
 first time a fence of its language is drawn, so a document with no such fence
 loads none of them.
 
-Status: version 0.1.0, not published yet, unstable.
+Status: 0.x, unstable.
 
 ## Install
 
-The package is not published to the npm registry yet. Until it is, use it
-from this repository's workspace: run `pnpm install` and `pnpm build` at the
-repository root, and depend on it from another package of the workspace:
+```sh
+npm install @micadocs/diagrams
+```
+
+Inside this repository, run `pnpm install` and `pnpm build` at the root, and
+depend on it from another package of the workspace:
 
 ```json
 { "dependencies": { "@micadocs/diagrams": "workspace:*" } }

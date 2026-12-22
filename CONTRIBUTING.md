@@ -45,7 +45,7 @@ should have a conformance case.
 
 ## Changesets
 
-No package is on a registry yet. A change that affects a package that is
+A change that affects a package that is
 meant to be published, one whose `package.json` is not marked `private`,
 needs a changeset:
 

@@ -12,8 +12,7 @@ The suite drives `@micadocs/core` through its adapter. It passes every case,
 the MCP server are built on that library; the suite does not run them, and
 each has its own tests. The command reviews end to end and runs recipes, and the
 suite's recipe cases pass, but the suite has no end-to-end Reviewer cases,
-and Runner builds on Reviewer, so neither level is claimed. None of the three
-packages is on a package registry yet: the report is of the code in this
+and Runner builds on Reviewer, so neither level is claimed. The report is of the code in this
 repository.
 
 Hosted Mica is listed in [INTEGRATIONS.md](INTEGRATIONS.md), not here: it has
