@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local MCP server over stdio exposing Mica Docs review operations as tools, with the one-page agent spec as a resource and a prompt.",
   "license": "MIT",
   "repository": {

@@ -1,5 +1,0 @@
----
-"@micadocs/diagrams": patch
----
-
-The check that refuses a diagram naming an address to load now looks at what the diagram library makes of a source, not only at the source. The library takes a directive out of the middle of a line and deletes semicolons from a style statement, so `u%%{init: {}}%%rl(` and `u;rl(` both came out as `url(` and were drawn; both are refused. The name is looked for in the source, in the text the library hands its grammar, and in every text its parser then holds. Character references are resolved by the browser's own HTML parser, in each form (`&name;`, `&#123;`, `#name;`, `#123;`), together with CSS escapes and comments, until nothing new comes of it, and a text with too many readings is refused. A `classDef`, `style` or `linkStyle` statement with a character reference is refused, also where its styles stand on the line after the word, and so is a setting, a theme value or front matter with one. On a page with Trusted Types that neither allows the package's policy nor has a default policy that passes its string, a diagram with a character reference is refused.

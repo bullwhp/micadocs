@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      The diagram frame's own policy (FRAME_POLICY in src/shared/frame.ts),
+      and not the page's: this document loads nothing but its one script,
+      and its styles are only those written in it. The app shows it in a
+      sandboxed frame, where it has no origin, and lays diagrams out in it.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'" />
+    <title>Diagram layout</title>
+  </head>
+  <body>
+    <script src="./diagram-frame.js"></script>
+  </body>
+</html>

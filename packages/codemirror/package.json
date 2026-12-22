@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/codemirror",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "An editor extension that makes a Markdown source editor aware of Mica Markdown markers: hidden markers, styled anchors and suggestions, safe edits, and commands built on @micadocs/core.",
   "license": "MIT",
   "repository": {

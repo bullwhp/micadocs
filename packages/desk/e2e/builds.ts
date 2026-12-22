@@ -20,10 +20,15 @@ export const BUILDS = [
 ] as const;
 export type Build = (typeof BUILDS)[number]["build"];
 
+/** How many times the browser reports one diagram frame's check of its own policy: once for each policy the frame's document is under. */
+export const FRAME_CHECKS: Record<Build, number> = { local: 2, hosted: 1 };
+
 export interface OpenFolder {
   w: Watched;
   /** Every address the page asked for, in order. */
   requests: string[];
+  /** Every address a frame inside the page asked for, its own document included, in order. */
+  frameRequests: string[];
   /** Open a document from the file tree, by its name without `.md`. */
   open(name: string): Promise<void>;
   /** A file's text as the folder holds it now, or null. */
@@ -37,10 +42,14 @@ const OWN_FOLDER = "micadocs-sample";
 /** Start `build` on a folder holding `files` (path to text), with a tall window so every block is in view. */
 export async function openFolder(build: Build, files: Record<string, string>): Promise<OpenFolder> {
   const requests: string[] = [];
+  const frameRequests: string[] = [];
   const watch = async (origin: string): Promise<Watched> => {
     const w = await watchedPage(origin);
     await w.page.setViewportSize({ width: 1600, height: 3000 });
-    w.page.on("request", (req) => requests.push(req.url()));
+    w.page.on("request", (req) => {
+      requests.push(req.url());
+      if (req.frame() !== w.page.mainFrame()) frameRequests.push(req.url());
+    });
     return w;
   };
   const open = (w: Watched) => async (name: string) => {
@@ -64,6 +73,7 @@ export async function openFolder(build: Build, files: Record<string, string>): P
     return {
       w,
       requests,
+      frameRequests,
       open: open(w),
       read: (p) => fs.readFile(path.join(folder, p), "utf8").catch(() => null),
       async close() {
@@ -100,6 +110,7 @@ export async function openFolder(build: Build, files: Record<string, string>): P
   return {
     w,
     requests,
+    frameRequests,
     open: open(w),
     read: (p) =>
       w.page.evaluate(

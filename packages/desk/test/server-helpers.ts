@@ -22,7 +22,10 @@ export async function tempDir(prefix: string): Promise<string> {
   return fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), prefix)));
 }
 
-/** A stand-in for the built app: an index page, one script, a font and a file of a type the server does not serve. */
+/** The stand-in's diagram frame script, named as the build names it. */
+export const FRAME_SCRIPT = "diagram-frame-0123456789ab.js";
+
+/** A stand-in for the built app: an index page, one script, a font, the diagram frame's two files and a file of a type the server does not serve. */
 export async function fakeApp(dir: string): Promise<string> {
   const app = path.join(dir, "app");
   await fs.mkdir(path.join(app, "assets"), { recursive: true });
@@ -30,6 +33,8 @@ export async function fakeApp(dir: string): Promise<string> {
   await fs.writeFile(path.join(app, "assets", "app.js"), "export {};\n");
   await fs.writeFile(path.join(app, "assets", "math.woff2"), "wOF2");
   await fs.writeFile(path.join(app, "assets", "math.ttf"), "font");
+  await fs.writeFile(path.join(app, "diagram-frame.html"), `<!doctype html><title>f</title><script src="./${FRAME_SCRIPT}"></script>`);
+  await fs.writeFile(path.join(app, FRAME_SCRIPT), "void 0;\n");
   return app;
 }
 

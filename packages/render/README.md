@@ -16,7 +16,7 @@ Turns a [Mica Markdown 0.1](../../spec/spec.md) document into sanitized HTML.
 The package has no UI framework and makes no network request. It treats
 every document as untrusted: see [the security model](#security-model).
 
-Status: version 0.0.0, not published yet, unstable.
+Status: version 0.1.0, not published yet, unstable.
 
 ## Install
 

@@ -1,5 +1,18 @@
 # @aquamark/cli
 
+## 0.3.0
+
+### Minor Changes
+
+- 3e2f998: The project is now Mica Docs and the format is called Mica Markdown. Packages move to the `@micadocs` scope, the command is `micadocs` (with `micadocs-mcp` and `micadocs-desk`), environment variables start with `MICADOCS_`, the default configuration folder is named `micadocs`, and `AquaMarkError` is `MicaDocsError`. The earlier command names stay installed as aliases. The format itself is unchanged: markers, sidecar layout and the manifest's `aquamark` key are as before, so existing files stay valid.
+
+### Patch Changes
+
+- f3b3466: Each README says the package is not on a registry yet and gives the commands that build, run and pack it from a checkout of the repository.
+- Updated dependencies [f3b3466]
+- Updated dependencies [3e2f998]
+  - @micadocs/core@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

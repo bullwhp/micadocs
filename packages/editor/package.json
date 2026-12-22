@@ -1,6 +1,6 @@
 {
   "name": "@micadocs/editor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Mica's live-preview Markdown editor as framework-free editor extensions, helpers and stylesheets: the live preview, block previews, tables edited as tables, and comments and suggested changes.",
   "license": "MIT",
   "repository": {

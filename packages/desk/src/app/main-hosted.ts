@@ -13,6 +13,7 @@ import { getPref, setPref } from "./prefs.js";
 import { LOCAL_COMMAND, LOCAL_COMMAND_NEEDS, ReviewApp } from "./review-app.js";
 import { copySample } from "./sample.js";
 import { setupPage } from "./page.js";
+import { FRAME_DOCUMENT } from "../shared/frame.js";
 import "./styles.css";
 
 interface DirectoryPicker {
@@ -137,6 +138,7 @@ export function firstScreen(root: HTMLElement): void {
 
 const root = document.getElementById("app");
 if (root) {
-  setupPage(assets);
+  // The frame's document is a file beside this page.
+  setupPage({ ...assets, diagramFrame: `./${FRAME_DOCUMENT}` });
   firstScreen(root);
 }

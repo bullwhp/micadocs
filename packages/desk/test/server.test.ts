@@ -4,6 +4,7 @@
  * it promises, each tested from outside, as a browser or another page would
  * reach it.
  */
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -11,10 +12,11 @@ import { readApprovals, openWorkspace } from "@micadocs/cli/ops";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { folderProblem, main, parseArgs, startProblem, UsageError } from "../src/server/cli.js";
 import { HTML_POLICY, WORKER_POLICY } from "../src/app/trusted.js";
-import { APP_POLICY, startDesk } from "../src/server/server.js";
+import { APP_POLICY, FRAME_HEADER_POLICY, startDesk } from "../src/server/server.js";
+import { FRAME_POLICY } from "../src/shared/frame.js";
 import { openerFor } from "../src/server/open.js";
 import { httpStorage } from "../src/storage/http.js";
-import { fakeApp, running, tempDir, type Running } from "./server-helpers.js";
+import { FRAME_SCRIPT, fakeApp, running, tempDir, type Running } from "./server-helpers.js";
 import { contractCases, type Factory } from "./storage-contract.js";
 
 const open: Running[] = [];
@@ -163,6 +165,43 @@ describe("the browser build's page", () => {
   });
 });
 
+describe("the diagram frame's document", () => {
+  it("carries the frame's policy and not the page's, enforced, with one script that is not a module", async () => {
+    const html = await fs.readFile(new URL("../app/frame/diagram-frame.html", import.meta.url), "utf8");
+    const metas = [...html.matchAll(/<meta http-equiv="([^"]+)" content="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+    expect(metas).toEqual([["Content-Security-Policy", FRAME_POLICY]]);
+    // Nothing loads, from anywhere; no fetch of any kind is opened again; a script comes from the document's own site only.
+    expect(directives(FRAME_POLICY)).toEqual({ "default-src": "'none'", "script-src": "'self'", "style-src": "'unsafe-inline'" });
+    expect(FRAME_POLICY).not.toBe(APP_POLICY);
+    expect(FRAME_POLICY).not.toContain("unsafe-eval");
+    expect(FRAME_POLICY).not.toMatch(/https?:|\*|data:|blob:/);
+    // What the local server adds in its header only narrows the document further.
+    expect(directives(FRAME_HEADER_POLICY)).toEqual({ ...directives(FRAME_POLICY), sandbox: "allow-scripts", "frame-ancestors": "'self'" });
+    // One script, of the document's own site, and no inline script or handler.
+    expect([...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0])).toEqual(['<script src="./diagram-frame.js">']);
+    expect(html).not.toMatch(/\son\w+=|<style|<link|<img|<iframe/i);
+  });
+
+  it("is the same file in both builds, beside its one script, whose name holds a hash of its bytes", async () => {
+    const built = async (dir: string): Promise<{ html: string; script: string }> => {
+      const root = new URL(`../dist/${dir}/`, import.meta.url);
+      const html = await fs.readFile(new URL("diagram-frame.html", root), "utf8").catch(() => null);
+      expect(html, `dist/${dir}/diagram-frame.html is missing: run pnpm build first`).not.toBeNull();
+      const script = /<script src="\.\/(diagram-frame-[0-9a-f]{12}\.js)"><\/script>/.exec(html as string)?.[1] ?? "";
+      const bytes = await fs.readFile(new URL(script, root));
+      expect(script).toBe(`diagram-frame-${crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12)}.js`);
+      // A classic script in one piece: it imports nothing and exports nothing.
+      expect(bytes.toString("utf8")).not.toMatch(/^\s*(import|export)\s/m);
+      return { html: html as string, script };
+    };
+    const local = await built("app");
+    const browser = await built("hosted");
+    expect(browser).toEqual(local);
+    expect(local.html).toContain(`<meta http-equiv="Content-Security-Policy" content="${FRAME_POLICY}" />`);
+    expect(local.html).not.toContain('type="module"');
+  });
+});
+
 describe("responses", () => {
   it("send the app's policy, nosniff and no cross-origin headers", async () => {
     const r = await start({ "Doc.md": "x" });
@@ -185,8 +224,9 @@ describe("responses", () => {
       "frame-ancestors": "'none'",
       "object-src": "'none'",
       "worker-src": "'self'",
+      "frame-src": "'self'",
       "require-trusted-types-for": "'script'",
-      "trusted-types": "micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default",
+      "trusted-types": "micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor",
     });
     // Inline style is the only thing allowed inline. No script is, nothing is evaluated, and no other origin is named.
     expect(csp).not.toContain("unsafe-eval");
@@ -195,9 +235,12 @@ describe("responses", () => {
     for (const [name, sources] of Object.entries(directives(csp))) {
       if (name !== "style-src-elem" && name !== "style-src-attr") expect(sources, name).not.toContain("unsafe-inline");
     }
-    // The Trusted Types policies the page may create: the app's two, one for each package it draws with, the
-    // diagram library's sanitizer's, and the default rule. Each name may be used once.
-    expect(directives(csp)["trusted-types"]?.split(" ")).toEqual([HTML_POLICY, WORKER_POLICY, "micadocs-render", "micadocs-diagrams", "micadocs-editor", "dompurify", "default"]);
+    // The Trusted Types policies the page may create: the app's two, and one for each package it draws with.
+    // Each name may be used once. There is no default rule, and none for the diagram library, which runs in
+    // the diagram frame and never in the page.
+    expect(directives(csp)["trusted-types"]?.split(" ")).toEqual([HTML_POLICY, WORKER_POLICY, "micadocs-render", "micadocs-diagrams", "micadocs-editor"]);
+    // The one thing the page may frame is a document of this origin.
+    expect(directives(csp)["frame-src"]).toBe("'self'");
     expect(csp).not.toContain("allow-duplicates");
     for (const res of [page, await r.fetch("/assets/app.js"), await r.fetch("/api/list?path="), await r.fetch("/nothing"), await fetch(`${r.desk.origin}/api/list?path=`)]) {
       expect(res.headers.get("x-content-type-options")).toBe("nosniff");
@@ -207,6 +250,77 @@ describe("responses", () => {
         expect(name.startsWith("cross-origin-"), name).toBe(false);
       }
     }
+  });
+
+  it("serve the diagram frame's document at an address of the server's own making, under the frame's policy and never the app's", async () => {
+    const r = await start();
+    const session = (await (await r.fetch("/api/session")).json()) as { diagramFrame: string };
+    expect(session.diagramFrame).toMatch(/^\/frame\/[\w-]{43}\/diagram-frame\.html$/);
+    const dir = session.diagramFrame.slice(0, session.diagramFrame.lastIndexOf("/") + 1);
+    // The frame's document has no origin, so the browser sends no cookie with its requests: these are plain ones.
+    const doc = await fetch(`${r.desk.origin}${session.diagramFrame}`);
+    expect(doc.status).toBe(200);
+    expect(doc.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(await doc.text()).toContain(FRAME_SCRIPT);
+    // The policy is enforced, not only reported: nothing loads by default, scripts come from this origin only,
+    // styles are those written in the document, and the document has no origin wherever it is opened.
+    expect(FRAME_POLICY).toBe("default-src 'none'; script-src 'self'; style-src 'unsafe-inline'");
+    expect(FRAME_HEADER_POLICY).toBe(`${FRAME_POLICY}; sandbox allow-scripts; frame-ancestors 'self'`);
+    expect(doc.headers.get("content-security-policy")).toBe(FRAME_HEADER_POLICY);
+    expect(doc.headers.get("content-security-policy-report-only")).toBeNull();
+    expect(doc.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    const script = await fetch(`${r.desk.origin}${dir}${FRAME_SCRIPT}`);
+    expect(script.status).toBe(200);
+    expect(script.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(script.headers.get("content-security-policy")).not.toBe(APP_POLICY);
+    for (const res of [doc, script]) {
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      // Reading the frame's files opens no session, and no other origin is let read them.
+      expect(res.headers.get("set-cookie")).toBeNull();
+      for (const name of res.headers.keys()) {
+        expect(name.startsWith("access-control-"), name).toBe(false);
+        expect(name.startsWith("cross-origin-"), name).toBe(false);
+      }
+    }
+    expect((await fetch(`${r.desk.origin}${session.diagramFrame}`, { method: "HEAD" })).headers.get("content-security-policy")).toBe(FRAME_HEADER_POLICY);
+  });
+
+  it("serve nothing else at the frame's address, nothing at a wrong one, and the frame's files nowhere else", async () => {
+    const r = await start({ "Doc.md": "x" });
+    const { diagramFrame } = (await (await r.fetch("/api/session")).json()) as { diagramFrame: string };
+    const dir = diagramFrame.slice(0, diagramFrame.lastIndexOf("/") + 1);
+    const key = dir.split("/")[2] as string;
+    // Only the frame's two files, by their own names.
+    for (const name of ["", "index.html", "assets/app.js", "assets/math.woff2", "diagram-frame.html/x", "diagram-frame-0123456789ab.js.map", "diagram-frame-0123456789AB.js", "diagram-frame.js", "api/list?path=", "%2e%2e/index.html"]) {
+      for (const send of [fetch, r.fetch]) expect((await send(`${r.desk.origin}${dir}${name}`)).status, name).toBe(404);
+    }
+    expect((await raw(r, { path: `${dir}../index.html` })).status).toBe(404);
+    // A key that is wrong, in any way, serves nothing, with a session or without.
+    const wrong = [key.slice(0, -1), `${key}x`, key.toUpperCase() === key ? key.toLowerCase() : key.toUpperCase(), "", "x", r.cookie.split("=")[1] as string];
+    for (const k of wrong) {
+      for (const send of [fetch, r.fetch]) {
+        expect((await send(`${r.desk.origin}/frame/${k}/diagram-frame.html`)).status, k).toBe(404);
+        expect((await send(`${r.desk.origin}/frame/${k}/${FRAME_SCRIPT}`)).status, k).toBe(404);
+      }
+    }
+    // The files are read and never written, and the address is no way round the rule that a change comes from the app.
+    for (const method of ["POST", "PUT", "DELETE"]) {
+      expect((await fetch(`${r.desk.origin}${diagramFrame}`, { method })).status, method).toBe(403);
+      expect((await r.fetch(diagramFrame, { method })).status, method).toBe(404);
+    }
+    // As files of the page they do not exist: the frame's document is never served under the app's policy.
+    for (const p of ["/diagram-frame.html", `/${FRAME_SCRIPT}`]) expect((await r.fetch(p)).status, p).toBe(404);
+    // The address opens nothing else: everything of the folder still needs the session.
+    expect((await fetch(`${r.desk.origin}/api/list?path=`)).status).toBe(401);
+    expect((await fetch(`${r.desk.origin}/api/session`)).status).toBe(401);
+    // The server still answers only at its own address.
+    expect((await raw(r, { path: diagramFrame, headers: { host: "example.com" } })).status).toBe(421);
+    // Each start of the server makes a new address.
+    const again = await start();
+    const other = (await (await again.fetch("/api/session")).json()) as { diagramFrame: string };
+    expect(other.diagramFrame).not.toBe(diagramFrame);
   });
 
   it("serve the app's fonts and worker as files of this origin, under the app's policy", async () => {

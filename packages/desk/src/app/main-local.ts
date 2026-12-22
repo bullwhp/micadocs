@@ -10,7 +10,7 @@ import type { RecipeStateData } from "../shared/recipe-state.js";
 import { ReviewApp } from "./review-app.js";
 import { h, replace } from "./dom.js";
 import type { Host } from "./host.js";
-import { setupPage } from "./page.js";
+import { setDiagramFrame, setupPage } from "./page.js";
 import "./styles.css";
 
 async function getJson<T>(route: string, init?: RequestInit): Promise<T> {
@@ -20,7 +20,9 @@ async function getJson<T>(route: string, init?: RequestInit): Promise<T> {
 }
 
 export async function localHost(): Promise<Host> {
-  const session = await getJson<{ folder: string }>("session");
+  const session = await getJson<{ folder: string; diagramFrame: string }>("session");
+  // The server serves the frame at an address of its own making, which only this page is told.
+  setDiagramFrame(session.diagramFrame);
   return {
     mode: "local",
     storage: httpStorage(),

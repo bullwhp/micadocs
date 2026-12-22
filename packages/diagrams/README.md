@@ -18,7 +18,7 @@ The three libraries are heavy. Each is loaded with a dynamic `import()` the
 first time a fence of its language is drawn, so a document with no such fence
 loads none of them.
 
-Status: version 0.0.0, not published yet, unstable.
+Status: version 0.1.0, not published yet, unstable.
 
 ## Install
 

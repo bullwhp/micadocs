@@ -107,13 +107,14 @@ describe("the package", () => {
     expect(bundled.length).toBeGreaterThan(100);
     const listed = new Set(bundled.map((d) => `${d.name}@${d.version}`));
 
-    // What each build was really made of, as the build wrote it down.
-    for (const target of ["local", "hosted"]) {
+    // What each build was really made of, as the build wrote it down. The diagram frame's script is a
+    // build of its own, copied into both: it holds the diagram library, which the page's scripts no longer load.
+    for (const [target, least] of [["local", 100], ["hosted", 100], ["frame", 50]] as const) {
       const file = new URL(`dist/bundle-${target}.json`, pkgDir);
       expect(fs.existsSync(file), `dist/bundle-${target}.json is missing: run pnpm build first`).toBe(true);
       const made = JSON.parse(fs.readFileSync(file, "utf8")) as { packages: string[]; helpers: string[] };
       const foreign = made.packages.filter((p) => !p.startsWith("@micadocs/"));
-      expect(foreign.length, target).toBeGreaterThan(100);
+      expect(foreign.length, target).toBeGreaterThan(least);
       expect(foreign.filter((p) => !listed.has(p)), `in the ${target} build, not in the notices`).toEqual([]);
       // Anything else in the built files is a helper of the bundler's, and the bundler is in the notices too.
       for (const helper of made.helpers) {

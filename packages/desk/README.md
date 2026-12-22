@@ -143,16 +143,20 @@ The app asks that site for nothing and adds nothing to the address.
   The reading view draws it.
 - A chart must hold its data inline. One that names a remote address is
   refused, with a note.
-- A diagram is not drawn where the diagram library would set markup or a
-  handler from a plain string, because the page refuses such a string (see
-  [Security](#security-in-plain-words)). That is three things: icons (an
-  architecture diagram, or a flowchart node drawn as an icon), math inside
-  a sequence diagram, and a link on a sequence diagram's actor. The block
-  shows a note in place of the drawing. Every other kind the browser tests
-  try is drawn.
-- A diagram with a node drawn as a picture at a web address is not drawn:
-  the page's policy stops the request for the picture before it leaves the
-  browser.
+- A diagram that names an address to load is not drawn: a node drawn as a
+  picture, a participant's icon, `url(...)` in a class definition, a theme
+  value or a style sheet in a directive. The block shows "it names an
+  address to load, and a diagram loads nothing" in place of the drawing,
+  and nothing is asked for, of another site or of the app's own.
+- Every kind of diagram the browser tests try is drawn, and so are icons
+  (an architecture diagram, or a flowchart node drawn as an icon) and math
+  inside a sequence diagram. A link on a sequence diagram's actor is drawn
+  as part of the diagram, but its menu does not open: it works by a click
+  handler, and no drawing keeps a handler.
+- If the diagram frame cannot start, or its document does not carry the
+  frame's policy, diagrams stay code blocks with a note saying so (see
+  [Security](#security-in-plain-words)). They are never drawn in the page
+  instead.
 - An image at a web address is never loaded. Its alt text is shown.
 - Raw HTML outside the renderer's short allowlist is dropped, and its text
   is kept.
@@ -246,7 +250,73 @@ Every document is treated as untrusted, whoever wrote it.
   page made (`blob:`), freed when the document closes. Nothing is loaded
   from an address a document names.
 - The app asks no other site for anything. Its scripts, style sheets, the
-  math fonts and the chart worker are its own files.
+  math fonts, the chart worker and the diagram frame are its own files.
+
+**The diagram frame**
+
+The diagram library (Mermaid) lays a diagram out in a live document, and a
+browser asks for whatever that document's styles and elements name, before
+any sanitizer sees the result. So the library never runs in the app's page.
+It runs in the diagram frame of
+[`@micadocs/diagrams`](../diagrams/README.md#the-diagram-frame): a hidden
+frame, `sandbox="allow-scripts"`, which leaves its document no origin: no
+cookie, no storage, and no way to reach the page except by the messages the
+diagrams package checks. The page sends a diagram's source and the page's
+colours, light or dark, and gets the drawing back as text, which goes
+through the sanitizer like any other hostile text.
+
+- The frame's document is a file of the app,
+  [app/frame/diagram-frame.html](app/frame/diagram-frame.html), the same in
+  both builds, with one script. It carries a policy of its own, and not the
+  page's:
+
+  ```
+  default-src 'none'; script-src 'self'; style-src 'unsafe-inline'
+  ```
+
+  Nothing is loaded: no picture, font, style sheet, frame or request of any
+  kind, from any origin, the app's own included. The only thing fetched is
+  the frame's own script. Inline style is allowed because the library lays
+  out under style elements it writes itself; with nothing loadable, a style
+  can ask for nothing.
+- The policy is in the document, as a `<meta>` element, so it holds in the
+  browser build and wherever the file is served from. The local server also
+  sends it as a response header (`FRAME_HEADER_POLICY` in
+  [src/server/server.ts](src/server/server.ts)), with two things only a
+  header can say:
+
+  ```
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; sandbox allow-scripts; frame-ancestors 'self'
+  ```
+
+  `sandbox` leaves the document no origin even when someone opens its
+  address directly, and `frame-ancestors 'self'` lets only the app's own
+  page show it. In both builds the policy is enforced, never only reported.
+- The frame's script checks the document it finds itself in before it draws
+  anything: no origin, and an enforced policy that loads nothing. Under any
+  other policy, or none, it draws nothing and the block says "The diagram
+  frame's document is not closed off". The browser tests serve the frame's
+  document with no policy, with its policy only reported, with pictures let
+  in, with scripts from anywhere and with the page's own policy: no diagram
+  is drawn under any of them. The check works by asking for a picture that
+  touches no network and seeing the browser refuse it, so the console shows
+  one refused `data:` picture for each frame. That line is the check
+  working.
+- The frame's script is one classic script file,
+  `diagram-frame-<hash>.js`, about 5.4 MB, loaded the first time a document
+  has a diagram. A document with no origin can load a classic script from
+  the address its page came from, but not a module without the server
+  sending `Access-Control-Allow-Origin: *`, a header neither build sends
+  for anything. So the script is not split into parts.
+- The local server gives the frame's two files an address of its own
+  making, `/frame/<random>/`, which it tells only the app's page. A
+  document with no origin sends no cookie, so these two files are the one
+  thing the server answers without the session cookie: the address stands
+  in for it. It serves those two files there, for reading only, and nothing
+  of your folder. It does not serve them at any other address, so the
+  frame's document is never a page under the app's policy.
+- The app has no diagram font of its own to hand the frame: a diagram is
+  measured in the browser's own fonts in the frame, as it was in the page.
 
 **The content security policy**
 
@@ -262,27 +332,30 @@ default-src 'none'; script-src 'self'; style-src 'self';
 style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline';
 img-src 'self' blob:; connect-src 'self'; font-src 'self'; base-uri 'none';
 form-action 'none'; frame-ancestors 'none'; object-src 'none';
-worker-src 'self'; require-trusted-types-for 'script';
+worker-src 'self'; frame-src 'self'; require-trusted-types-for 'script';
 trusted-types micadocs-desk-render micadocs-desk-worker micadocs-render
-micadocs-diagrams micadocs-editor dompurify default
+micadocs-diagrams micadocs-editor
 ```
 
 - Scripts come only from the app's own files: no inline script, no `eval`,
   no other origin, anywhere in the policy.
 - Inline style is allowed, because drawn content needs it and nothing else
   does. Typeset math, charts, wireframes and diagrams are positioned with
-  `style` attributes (`style-src-attr`). The diagram library lays a diagram
-  out under a style element of its own, and each drawn diagram carries its
+  `style` attributes (`style-src-attr`). Each drawn diagram carries its
   sheet as a style element, cut down by the sanitizer to rules for that
   drawing alone (`style-src-elem`). The editor's own generated styles need
   neither: the editor lives in a shadow root, where they are constructed
   sheets. A style cannot run script, and with no other origin allowed it
   cannot send anything anywhere.
 - Charts are compiled in a worker, a file of the app (`worker-src 'self'`).
+- Diagrams are laid out in the diagram frame, a document of the app
+  (`frame-src 'self'`). That is all the frame adds to the page's policy.
 - Under Trusted Types, a string becomes HTML, or a worker's address, only
-  through a named policy, and the page lists the seven names that may
+  through a named policy, and the page lists the five names that may
   exist. Each is made once, so the list has no `'allow-duplicates'`. No
-  policy of the page makes script from a string.
+  policy of the page makes script from a string, and there is no `default`
+  policy: a string that reaches a parser with no named policy behind it is
+  refused.
 
   | Policy | Whose | What it passes |
   |---|---|---|
@@ -291,39 +364,41 @@ micadocs-diagrams micadocs-editor dompurify default
   | `micadocs-render` | [`@micadocs/render`](../render/README.md#trusted-types) | Raw HTML, and typeset math, on the way into the sanitizer's parser: a document of its own, where nothing runs and nothing loads. |
   | `micadocs-diagrams` | [`@micadocs/diagrams`](../diagrams/README.md#trusted-types) | A drawing's SVG on its way into the sanitizer's parser, likewise never the page. |
   | `micadocs-editor` | [`@micadocs/editor`](../editor/README.md#trusted-types) | The renderer's HTML for the one table cell being drawn at that moment. |
-  | `dompurify` | the diagram library's own copy of the sanitizing library | The markup that copy parses in order to clean it. |
-  | `default` | the app ([src/app/trusted.ts](src/app/trusted.ts)) | A string with no `<` in it, set as an element's content. Such a string can only become text. Every other string, at every other place, is refused. |
 
-  The diagram library is why `default` exists. It cannot be handed a
-  policy, and it writes each diagram's style sheet by setting the content
-  of a style element from a string of CSS. The browser tests find nothing
-  else that reaches `default` and passes. What `default` refuses is the
-  diagram library setting markup from a string, for an icon or for math in
-  a sequence diagram; a link on a sequence diagram's actor is a click
-  handler set from a string, which the browser refuses because no policy
-  makes script. Those three are not drawn
-  ([What is not drawn](#what-is-not-drawn)). Refusing is the safe side:
-  passing them would let a plain string become markup or script in the
-  page.
+  With the diagram library in the frame, the page's policy dropped two
+  names it used to list. `dompurify` was the policy of the library's own
+  copy of the sanitizing library. `default` passed a string with no `<` in
+  it, because the library writes each diagram's style sheet from a plain
+  string. The browser tests show that nothing in either build makes or
+  reaches either one any more. The frame's document does not enforce
+  Trusted Types: nothing a document wrote can stay there or leave it except
+  as the text of a drawing, which the page's sanitizer rebuilds.
 
 The browser tests open a hostile document in both builds: script addresses,
 raw HTML with handlers, an image with a script in it, math that tries to
 link and load, charts with remote data, diagram labels with handlers. They
 assert that nothing runs, nothing is asked of another origin and the app
-keeps working. The policy itself stops two things there, both while markup
-is being read in order to clean it, in a document where nothing runs: a
-handler attribute in a diagram's label, and a `<base>` element. A second
-document has a flowchart node drawn as a picture from another origin. The
-diagram library asks for that picture while it lays the diagram out, and
-`img-src` stops the request before it leaves the browser: the test's other
-origin hears nothing.
+keeps working. The page's policy itself stops two things there, both while
+markup is being read in order to clean it, in a document where nothing
+runs: a handler attribute in a diagram's label, and a `<base>` element. The
+frame's policy stops the same handler where the library lays the label out.
+Further documents hold diagrams that name an address to load, at another
+origin and at the app's own: a node drawn as a picture, a participant's
+icon, `url()` in a class definition, a theme value, a font name and a style
+sheet in a directive. None is drawn, the test's other origin hears nothing,
+the app's own origin is asked for nothing a diagram named, and the frame
+asks for its document and its script and nothing else. In the app a
+diagram's source is read before the library is handed it, and one that
+names an address is refused there; the frame is the layer under that, which
+does not depend on the reading being complete, and the diagrams package's
+own browser tests try it with the reading switched off.
 
 **The browser build**
 
 - It is static files. The browser opens your folder directly; nothing is
   uploaded, and the page asks no other site for anything: no fonts, no
   analytics, no service worker.
-- Its page carries the policy above in a `<meta>` element, without
+- Its page carries the page's policy above in a `<meta>` element, without
   `frame-ancestors`. That directive does nothing in a `<meta>` element, and
   static files have no response headers of their own, so **the page itself
   cannot refuse to be shown inside another site's frame**. A site that
@@ -338,7 +413,11 @@ origin hears nothing.
   header.
 - A worker takes its policy from its own response, so a site that serves
   the build can send the whole policy above as a header, to cover the chart
-  worker too.
+  worker too. It must not send that header with `diagram-frame.html`: a
+  document is under every policy it is given, and the frame's script
+  refuses to draw under one that lets pictures load, as the page's does.
+  For that one file a site can send the frame's own policy as a header,
+  with `sandbox allow-scripts` added, as the local server does.
 
 ## The browser build
 
@@ -375,11 +454,14 @@ package, which needs its browser installed once; the `desk-browser` job in
 [the CI workflow](../../.github/workflows/ci.yml) shows the command. Every
 page they open records requests to any other origin, content security
 policy violations and uncaught errors, and each suite ends by asserting
-there were none. Besides a whole review in each build, they open in both
-builds a document with math, a diagram, a chart, a wireframe and a recipe,
-one diagram of each kind, the three diagrams the page's policy refuses, a
-table that they edit cell by cell, a document they suggest changes in by
-typing, and the hostile documents.
+there were none, apart from the diagram frame's check of its own policy
+where a diagram was drawn. What the frame's document reports is kept apart
+from what the page reports. Besides a whole review in each build, they open
+in both builds a document with math, a diagram, a chart, a wireframe and a
+recipe, one diagram of each kind, the three diagrams the page's policy
+would refuse, a table that they edit cell by cell, a document they suggest
+changes in by typing, the hostile documents, and the diagram frame under
+each wrong policy.
 
 The sample folder is [`sample/`](sample): four short documents about an
 invented project, with an open thread, a resolved thread, a suggested
@@ -391,12 +473,16 @@ The published package has no runtime dependencies other than `@micadocs`
 packages: the browser code is bundled, and what it is built from is listed
 in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which
 `node scripts/notices.mjs` writes and a test keeps up to date. Each build
-also writes down the packages it was really made of (`dist/bundle-local.json`
-and `dist/bundle-hosted.json`), and the same test checks that every one of
+also writes down the packages it was really made of (`dist/bundle-local.json`,
+`dist/bundle-hosted.json` and, for the diagram frame's script,
+`dist/bundle-frame.json`), and the same test checks that every one of
 them is in the notices under a licence the app may be distributed with. The app's
-first file is about 600 kB. The languages of fenced code, the math
-typesetter, each kind of diagram and the chart worker are files of their
-own, loaded the first time a document needs them.
+first file is about 700 kB. The languages of fenced code, the math
+typesetter, the chart worker and the diagram frame's script are files of
+their own, loaded the first time a document needs them. The parts of the
+diagram library that would draw in the page are still among the built
+files, as the diagrams package's own entry brings them, and the app never
+loads them.
 
 How the pieces fit, for whoever changes them:
 

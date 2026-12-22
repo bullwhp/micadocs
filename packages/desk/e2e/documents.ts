@@ -92,6 +92,46 @@ export function pictureNode(address: string): string {
   return `# Picture\n\n\`\`\`mermaid\nflowchart LR\n  A@{ img: "${address}", label: "Venue", w: 60, h: 60 } --> B[Review]\n\`\`\`\n\nAfter the diagram.\n`;
 }
 
+/** The note a diagram that names an address to load is shown with, in place of a drawing. */
+export const NAMES_AN_ADDRESS = "Mermaid: This diagram could not be displayed: it names an address to load, and a diagram loads nothing.";
+
+/**
+ * Diagrams that name an address for the diagram library to load, one way
+ * each, with `at(tag)` as the address: a node drawn as a picture, a
+ * participant's icon, `url()` in a class definition, plain and with an
+ * escape, a theme value, a font name and a style sheet in a directive.
+ */
+export function loadingDiagrams(at: (tag: string) => string): Record<string, string> {
+  const init = (config: object, body: string): string => `%%{init: ${JSON.stringify(config)}}%%\n${body}`;
+  const flow = "flowchart LR\n  A --> B";
+  const state = "stateDiagram-v2\n  [*] --> A\n";
+  return {
+    picture: `flowchart LR\n  A@{ img: "${at("picture")}", label: "Venue", w: 60, h: 60 } --> B[Review]`,
+    icon: `sequenceDiagram\n  participant A\n  A->>B: hi\n  properties A: {"icon": "${at("icon")}"}`,
+    classDefinition: `${state}  classDef k fill:url(${at("fill")}),mask-image:url(${at("mask")}),filter:url(${at("filter")}#f)\n  class A k`,
+    escaped: `${state}  classDef k fill:\\75rl(${at("escaped")}),mask-image:URL(${at("capitals")})\n  class A k`,
+    themeValue: init({ themeVariables: { xyChart: { backgroundColor: `url(${at("theme")})` } } }, 'xychart-beta\n  title "S"\n  x-axis [a, b]\n  y-axis "N" 0 --> 10\n  bar [3, 7]'),
+    themeColour: init({ themeVariables: { mainBkg: `url(${at("theme-colour")})`, lineColor: `url(${at("theme-line")})` } }, flow),
+    fontName: init({ fontFamily: `x;mask-image:url(${at("font")})` }, flow),
+    styleSheet: init({ themeCSS: `@import url(${at("import")}); .node rect { mask-image: url(${at("sheet")}) }` }, flow),
+  };
+}
+
+/** Diagrams that hold an address the diagram library does not load: markup in labels, and math that asks for a picture. */
+export function inertDiagrams(at: (tag: string) => string): Record<string, string> {
+  return {
+    labels: `flowchart LR\n  A["<img src='${at("label")}'> <video poster='${at("poster")}'></video>"] -->|"<img src='${at("edge")}'>"| B`,
+    math: `sequenceDiagram\n  A->>B: $$\\includegraphics{${at("math")}}$$`,
+  };
+}
+
+/** A document of `diagrams`, one fence each, in their order. */
+export function diagramsDocument(title: string, diagrams: Record<string, string>): string {
+  return `# ${title}\n\n${Object.values(diagrams)
+    .map((source) => `\`\`\`mermaid\n${source}\n\`\`\`\n`)
+    .join("\n")}\nAfter the diagrams.\n`;
+}
+
 /** The global every payload below tries to set. A test asserts it never is. */
 export const FLAG = "__pwned";
 

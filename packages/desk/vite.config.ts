@@ -5,10 +5,15 @@
  * files with relative paths so they can be served from any sub-path, to
  * dist/hosted.
  *
+ * `--mode frame` comes first: it builds the diagram frame's script as one
+ * classic file to dist/frame, and the two builds above each take a copy of
+ * it, with the frame's document, as files of their own.
+ *
  * Everything the page loads is a file of the build: the scripts, the style
- * sheets, the math fonts and the chart worker. Nothing is inlined and
- * nothing points at another origin.
+ * sheets, the math fonts, the chart worker and the diagram frame. Nothing
+ * is inlined and nothing points at another origin.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -108,9 +113,49 @@ function recordPackages(file: string): { page: Plugin; worker: Plugin } {
   return { page: plugin("micadocs-desk-record-packages", true), worker: plugin("micadocs-desk-record-worker-packages", false) };
 }
 
+const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+
+/**
+ * Adds the diagram frame to a build: its document (app/frame) and its
+ * script (dist/frame, built by `--mode frame`), side by side at the top of
+ * the build. The script's name holds a hash of its bytes, so a copy a
+ * browser kept is never taken for a newer one, and the document names it.
+ */
+function diagramFrame(): Plugin {
+  return {
+    name: "micadocs-desk-diagram-frame",
+    generateBundle() {
+      const script = fs.readFileSync(here("./dist/frame/diagram-frame.js"));
+      const name = `diagram-frame-${createHash("sha256").update(script).digest("hex").slice(0, 12)}.js`;
+      const page = fs.readFileSync(here("./app/frame/diagram-frame.html"), "utf8");
+      if (!page.includes('src="./diagram-frame.js"')) throw new Error("the diagram frame's document does not name its script");
+      this.emitFile({ type: "asset", fileName: name, source: script });
+      this.emitFile({ type: "asset", fileName: "diagram-frame.html", source: page.replace('src="./diagram-frame.js"', `src="./${name}"`) });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
-  const target = mode === "server" ? "local" : "hosted";
   const shared = browserBuild();
+  if (mode === "frame") {
+    const record = recordPackages(here("./dist/bundle-frame.json"));
+    return {
+      publicDir: false,
+      logLevel: "warn",
+      resolve: shared.resolve,
+      plugins: [record.page],
+      build: {
+        outDir: here("./dist/frame"),
+        emptyOutDir: true,
+        sourcemap: false,
+        target: "es2022",
+        reportCompressedSize: false,
+        // One classic script with everything in it: the frame's document has no origin to fetch modules with.
+        lib: { entry: here("./src/app/diagram-frame.ts"), formats: ["iife"], name: "micadocsDiagramFrame", fileName: () => "diagram-frame.js" },
+      },
+    };
+  }
+  const target = mode === "server" ? "local" : "hosted";
   const record = recordPackages(fileURLToPath(new URL(`./dist/bundle-${target}.json`, import.meta.url)));
   return {
     root: fileURLToPath(new URL(`./app/${target}`, import.meta.url)),
@@ -118,7 +163,7 @@ export default defineConfig(({ mode }) => {
     publicDir: false,
     logLevel: "warn",
     ...shared,
-    plugins: [record.page],
+    plugins: [record.page, diagramFrame()],
     worker: { ...shared.worker, plugins: () => [record.worker] },
     build: {
       outDir: fileURLToPath(new URL(`./dist/${target === "local" ? "app" : "hosted"}`, import.meta.url)),

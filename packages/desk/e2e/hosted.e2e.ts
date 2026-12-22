@@ -46,7 +46,7 @@ describe("the browser build", () => {
     expect(directives["script-src"]).toBe("'self'");
     expect(directives["worker-src"]).toBe("'self'");
     expect(directives["require-trusted-types-for"]).toBe("'script'");
-    expect(directives["trusted-types"]).toBe("micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default");
+    expect(directives["trusted-types"]).toBe("micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor");
     // Inline style is the only thing allowed inline; nothing is evaluated and no other origin is named.
     expect(policy).not.toMatch(/unsafe-eval|unsafe-hashes|https?:|\*/);
     for (const [name, sources] of Object.entries(directives)) {

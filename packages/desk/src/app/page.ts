@@ -1,21 +1,30 @@
 // SPDX-License-Identifier: MIT
 /**
  * What the page gives the editor and the reading view besides the app's own
- * script: the content style sheet and the worker that draws charts. Both
- * are files of the build, on the page's own origin.
+ * script: the content style sheet, the worker that draws charts and the
+ * frame diagrams are laid out in. All are files of the build, on the page's
+ * own origin.
  *
  * `setupPage` is called once, by the entry point, before the app starts.
  * Without it (in a unit test, say) the app still runs: nothing is linked,
  * and a chart stays a code block with a note.
+ *
+ * The diagram library never runs in the page. It lays a diagram out in a
+ * live document, and a browser asks for whatever that document names, so
+ * the app gives it a document that can ask for nothing: the diagram frame
+ * (src/shared/frame.ts). Until the frame's address is known, and wherever
+ * the frame cannot start, a diagram stays a code block with a note.
  */
 import { configureDiagrams } from "@micadocs/diagrams";
-import { WORKER_POLICY, installDefaultPolicy, trustedPolicy } from "./trusted.js";
+import { WORKER_POLICY, trustedPolicy } from "./trusted.js";
 
 export interface PageAssets {
   /** The address of the content style sheet (`content.css`, as built). */
   styles: string;
   /** The address of the built chart worker. */
   chartWorker: string;
+  /** The address of the diagram frame's document, where it is known when the page starts. */
+  diagramFrame?: string;
 }
 
 let styles: string | null = null;
@@ -35,13 +44,23 @@ function chartWorkerStarter(address: string): () => Worker {
   return () => new Worker(policy ? policy.createScriptURL(url.href) : url.href, { type: "module", name: "charts" });
 }
 
-/** Link the content style sheet in the page and tell the diagrams where their worker is. */
+/** Link the content style sheet in the page and tell the diagrams where their worker and their frame are. */
 export function setupPage(assets: PageAssets): void {
   if (styles !== null) return;
   styles = assets.styles;
-  installDefaultPolicy();
   linkStyles(document);
-  configureDiagrams({ chartWorker: chartWorkerStarter(assets.chartWorker) });
+  // Never in the page: without a frame a diagram is not drawn at all.
+  configureDiagrams({ chartWorker: chartWorkerStarter(assets.chartWorker), diagramsInPage: false });
+  if (assets.diagramFrame !== undefined) setDiagramFrame(assets.diagramFrame);
+}
+
+/**
+ * Say where the diagram frame's document is: an address on the page's own
+ * origin, which the diagrams package checks. The local app learns it from
+ * its server, after the page has started.
+ */
+export function setDiagramFrame(address: string): void {
+  configureDiagrams({ diagramFrame: address });
 }
 
 /**

@@ -28,6 +28,7 @@ import { StorageError, isStorageError, type StorageErrorCode } from "../storage/
 import { nodeStorage, type NodeStorage } from "./node-storage.js";
 import { readName, writeName, MAX_NAME } from "./config.js";
 import { approve, recipeState } from "./recipes.js";
+import { FRAME_DOCUMENT, FRAME_POLICY, isFrameFile } from "../shared/frame.js";
 
 /**
  * The policy for the app's pages. The browser build carries the same one in
@@ -41,12 +42,14 @@ import { approve, recipeState } from "./recipes.js";
  * - `style-src-attr 'unsafe-inline'`: typeset math, charts, wireframes and
  *   diagrams are positioned with `style` attributes, each already through
  *   the sanitizer of the package that drew it.
- * - `style-src-elem 'unsafe-inline'`: the diagram library lays a diagram
- *   out under a style element of its own, and each drawn diagram carries
- *   its sheet as a style element, cut down by the sanitizer to rules for
- *   that drawing alone. Nothing else in the app needs it: the editor's own
- *   generated styles are constructed sheets in its shadow root.
+ * - `style-src-elem 'unsafe-inline'`: each drawn diagram carries its sheet
+ *   as a style element, cut down by the sanitizer to rules for that drawing
+ *   alone. Nothing else in the app needs it: the editor's own generated
+ *   styles are constructed sheets in its shadow root.
  * - `worker-src 'self'`: charts are compiled in a worker, a file of the app.
+ * - `frame-src 'self'`: diagrams are laid out in the diagram frame, a
+ *   document of the app that is served with a policy of its own
+ *   (`FRAME_HEADER_POLICY` below) and shown with no origin.
  * - `img-src blob:`: images of the folder are shown from object URLs the
  *   page makes, and a drawing is saved as a picture through one.
  * - `trusted-types`: with `require-trusted-types-for 'script'`, a string is
@@ -55,10 +58,9 @@ import { approve, recipeState } from "./recipes.js";
  *   the renderer's HTML and `micadocs-desk-worker` the chart worker's
  *   address (src/app). `micadocs-render`, `micadocs-diagrams` and
  *   `micadocs-editor` are the packages' own, each for the markup that
- *   package hands a parser. `dompurify` is made by the diagram library's
- *   own copy of the sanitizing library. `default` passes text with no
- *   markup in it, set as an element's content, and nothing else
- *   (src/app/trusted.ts).
+ *   package hands a parser. There is no `default` policy, so a string
+ *   with no named policy behind it is refused. The diagram library, which
+ *   cannot be handed a policy, runs only in the diagram frame.
  *
  * `script-src` has no `'unsafe-inline'` and no `'unsafe-eval'`.
  */
@@ -76,9 +78,19 @@ export const APP_POLICY = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "worker-src 'self'",
+  "frame-src 'self'",
   "require-trusted-types-for 'script'",
-  "trusted-types micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor dompurify default",
+  "trusted-types micadocs-desk-render micadocs-desk-worker micadocs-render micadocs-diagrams micadocs-editor",
 ].join("; ");
+
+/**
+ * The policy sent with the diagram frame's document: the one the document
+ * carries itself (src/shared/frame.ts), and two things only a header can
+ * say. `sandbox allow-scripts` leaves the document no origin even when it
+ * is opened directly, and `frame-ancestors 'self'` lets only this app's own
+ * page show it.
+ */
+export const FRAME_HEADER_POLICY = `${FRAME_POLICY}; sandbox allow-scripts; frame-ancestors 'self'`;
 
 /** The policy for anything else: nothing runs, nothing loads, nothing frames it. */
 export const DATA_POLICY = "default-src 'none'; frame-ancestors 'none'; sandbox";
@@ -176,6 +188,15 @@ export async function startDesk(options: DeskOptions): Promise<Desk> {
   const log = options.log ?? (() => {});
   let secret: string | null = token(32);
   const sessions = new Set<string>();
+  /**
+   * Where the diagram frame's files are served from: a path only this
+   * server's own page is told, through its session. The frame's document
+   * has no origin, so the browser sends no cookie with what it asks for,
+   * and a path that cannot be guessed stands in for the session there. It
+   * opens the frame's two files and nothing else.
+   */
+  const frameKey = token(32);
+  const framePath = `/frame/${frameKey}/`;
   let origin = "";
   let host = "";
 
@@ -234,7 +255,7 @@ export async function startDesk(options: DeskOptions): Promise<Desk> {
     const route = `${method} ${url.pathname}`;
     switch (route) {
       case "GET /api/session":
-        json(res, 200, { mode: "local", folder: path.basename(storage.root) });
+        json(res, 200, { mode: "local", folder: path.basename(storage.root), diagramFrame: `${framePath}${FRAME_DOCUMENT}` });
         return;
       case "GET /api/list":
         json(res, 200, { entries: await storage.list(p) });
@@ -313,6 +334,26 @@ export async function startDesk(options: DeskOptions): Promise<Desk> {
           return;
         }
 
+        // The diagram frame's files, at their own path, for reading only. No other path serves them.
+        if (url.pathname.startsWith("/frame/")) {
+          const [, , key = "", name = "", ...more] = url.pathname.split("/");
+          const known = more.length === 0 && same(key, frameKey);
+          const file = known && reading && isFrameFile(name) ? files.get(`/${name}`) : undefined;
+          if (!file) {
+            text(res, 404, "Not found.");
+            return;
+          }
+          if (name === FRAME_DOCUMENT) {
+            base(res, 200, file.type, FRAME_HEADER_POLICY);
+            // Only this app's own page shows the frame.
+            res.setHeader("X-Frame-Options", "SAMEORIGIN");
+          } else {
+            base(res, 200, file.type);
+          }
+          res.end(method === "HEAD" ? undefined : file.body);
+          return;
+        }
+
         // 3. The secret, once, for a session.
         const given = cookieOf(req);
         const session = given !== null && [...sessions].some((s) => same(s, given));
@@ -350,7 +391,8 @@ export async function startDesk(options: DeskOptions): Promise<Desk> {
           text(res, 405, "Not allowed.");
           return;
         }
-        const file = files.get(url.pathname);
+        // The frame's files are never served as files of the page, under the page's policy.
+        const file = isFrameFile(url.pathname.slice(1)) ? undefined : files.get(url.pathname);
         if (!file) {
           text(res, 404, "Not found.");
           return;

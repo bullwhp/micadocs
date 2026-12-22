@@ -14,6 +14,7 @@ import { HTML_POLICY, WORKER_POLICY, type TrustedRules } from "../src/app/truste
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.doUnmock("@micadocs/diagrams");
   vi.resetModules();
   document.head.replaceChildren();
   document.body.replaceChildren();
@@ -148,24 +149,30 @@ describe("rendered HTML", () => {
 });
 
 describe("the page's other policies", () => {
-  it("passes by default only text with no markup in it, set as an element's content", async () => {
+  it("makes no default policy, and keeps the diagram library out of the page", async () => {
     const policies = fakeTrustedTypes();
-    const { installDefaultPolicy } = await import("../src/app/trusted.js");
-    installDefaultPolicy();
-    const rules = policies.get("default") as TrustedRules;
-    expect(rules.createHTML?.("a &amp; b { color: red }", "TrustedHTML", "Element innerHTML")).toBe("a &amp; b { color: red }");
-    expect(rules.createHTML?.("", "TrustedHTML", "Element innerHTML")).toBe("");
-    const sinks = ["Element innerHTML", "Element outerHTML", "Element insertAdjacentHTML", "Document write", "HTMLIFrameElement srcdoc", "Range createContextualFragment", "DOMParser parseFromString", undefined];
-    for (const sink of sinks) {
-      expect(() => rules.createHTML?.("<img src=x onerror=alert(1)>", "TrustedHTML", sink), String(sink)).toThrow(TypeError);
-      expect(() => rules.createHTML?.("<svg><script>1</script></svg>", "TrustedHTML", sink), String(sink)).toThrow(TypeError);
-      expect(() => rules.createHTML?.("text <", "TrustedHTML", sink), String(sink)).toThrow(TypeError);
-      // Text passes at the one sink the diagram library's style sheet reaches, and at no other.
-      if (sink !== "Element innerHTML") expect(() => rules.createHTML?.("a { color: red }", "TrustedHTML", sink), String(sink)).toThrow(TypeError);
-    }
-    // Nothing becomes a script or a script's address by default.
-    expect(rules.createScriptURL).toBeUndefined();
-    expect((rules as { createScript?: unknown }).createScript).toBeUndefined();
+    vi.stubGlobal("Worker", class {});
+    const configured: unknown[] = [];
+    vi.doMock("@micadocs/diagrams", () => ({ configureDiagrams: (settings: unknown) => configured.push(settings) }));
+    const { setDiagramFrame, setupPage } = await import("../src/app/page.js");
+    setupPage({ styles: "./assets/content.css", chartWorker: "./assets/chart-worker.js" });
+    // Before the frame's address is known, a diagram is drawn nowhere: never in the page.
+    expect(configured).toEqual([{ chartWorker: expect.any(Function), diagramsInPage: false }]);
+    setDiagramFrame("/frame/key/diagram-frame.html");
+    expect(configured.slice(1)).toEqual([{ diagramFrame: "/frame/key/diagram-frame.html" }]);
+    // A string that reaches a parser with no named policy behind it has no rule to pass it: the browser refuses it.
+    expect(policies.has("default")).toBe(false);
+    expect(await import("../src/app/trusted.js")).not.toHaveProperty("installDefaultPolicy");
+  });
+
+  it("tells the diagrams where their frame is when the page starts, where the build knows it", async () => {
+    fakeTrustedTypes();
+    vi.stubGlobal("Worker", class {});
+    const configured: unknown[] = [];
+    vi.doMock("@micadocs/diagrams", () => ({ configureDiagrams: (settings: unknown) => configured.push(settings) }));
+    const { setupPage } = await import("../src/app/page.js");
+    setupPage({ styles: "./assets/content.css", chartWorker: "./assets/chart-worker.js", diagramFrame: "./diagram-frame.html" });
+    expect(configured).toEqual([{ chartWorker: expect.any(Function), diagramsInPage: false }, { diagramFrame: "./diagram-frame.html" }]);
   });
 
   it("starts the chart worker from its one address, on the page's own origin", async () => {
@@ -186,7 +193,7 @@ describe("the page's other policies", () => {
     const { setupPage } = await import("../src/app/page.js");
     setupPage({ styles: "./assets/content.css", chartWorker: "./assets/chart-worker.js" });
     expect(WORKER_POLICY).toBe("micadocs-desk-worker");
-    expect([...policies.keys()].sort()).toEqual(["default", WORKER_POLICY]);
+    expect([...policies.keys()]).toEqual([WORKER_POLICY]);
     const rules = policies.get(WORKER_POLICY) as TrustedRules;
     const address = new URL("./assets/chart-worker.js", document.baseURI).href;
     expect(rules.createScriptURL?.(address)).toBe(address);
@@ -206,9 +213,8 @@ describe("the page's other policies", () => {
         throw new TypeError("not allowed by the page's policy");
       },
     });
-    const { installDefaultPolicy, trustedPolicy } = await import("../src/app/trusted.js");
+    const { trustedPolicy } = await import("../src/app/trusted.js");
     expect(trustedPolicy("anything", {})).toBeNull();
-    expect(() => installDefaultPolicy()).not.toThrow();
   });
 
   it("refuses a chart worker on another origin", async () => {
